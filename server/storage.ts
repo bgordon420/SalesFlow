@@ -93,6 +93,7 @@ export interface IStorage {
   updateDocument(id: string, document: Partial<InsertDocument>): Promise<Document | undefined>;
   deleteDocument(id: string): Promise<boolean>;
   searchDocuments(query: string): Promise<DocumentWithDetails[]>;
+  deleteDocument(id: string): Promise<boolean>;
 
   // Dashboard metrics
   getDashboardMetrics(): Promise<{

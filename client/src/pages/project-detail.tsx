@@ -1,10 +1,12 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useLocation } from "wouter";
+import { useState } from "react";
 import { MobileHeader } from "@/components/mobile/MobileHeader";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, Building2, Calendar, DollarSign, User, FileText, Camera, Video, Download, Eye } from "lucide-react";
+import { ArrowLeft, Building2, Calendar, DollarSign, User, FileText, Camera, Video, Download, Eye, X, ChevronLeft, ChevronRight, Trash2, FolderDown, CheckSquare, Square } from "lucide-react";
+import { apiRequest } from "@/lib/queryClient";
 import { ProjectConversations } from "@/components/project-conversations";
 import { ProjectTeam } from "@/components/project-team";
 import { format } from "date-fns";
@@ -16,6 +18,11 @@ interface ProjectDetailProps {
 
 export default function ProjectDetail({ params }: ProjectDetailProps) {
   const [, navigate] = useLocation();
+  const [selectedDocuments, setSelectedDocuments] = useState<Set<string>>(new Set());
+  const [isGalleryOpen, setIsGalleryOpen] = useState(false);
+  const [currentImageIndex, setCurrentImageIndex] = useState(0);
+  const [selectionMode, setSelectionMode] = useState(false);
+  const queryClient = useQueryClient();
   
   const { data: project, isLoading } = useQuery({
     queryKey: ['/api/projects', params.id],
@@ -25,6 +32,77 @@ export default function ProjectDetail({ params }: ProjectDetailProps) {
     queryKey: ['/api/documents', 'project', params.id],
     queryFn: () => fetch(`/api/documents?projectId=${params.id}`).then(res => res.json()),
   });
+
+  // Filter images for gallery
+  const imageDocuments = projectDocuments.filter(doc => 
+    doc.category === 'photo' || doc.fileType?.startsWith('image/')
+  );
+
+  // Bulk delete mutation
+  const deleteMutation = useMutation({
+    mutationFn: async (documentIds: string[]) => {
+      await Promise.all(
+        documentIds.map(id => apiRequest("DELETE", `/api/documents/${id}`))
+      );
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/documents'] });
+      setSelectedDocuments(new Set());
+      setSelectionMode(false);
+    },
+  });
+
+  const openGallery = (docIndex: number) => {
+    const imageIndex = imageDocuments.findIndex(img => img.id === projectDocuments[docIndex].id);
+    if (imageIndex !== -1) {
+      setCurrentImageIndex(imageIndex);
+      setIsGalleryOpen(true);
+    }
+  };
+
+  const nextImage = () => {
+    setCurrentImageIndex((prev) => (prev + 1) % imageDocuments.length);
+  };
+
+  const prevImage = () => {
+    setCurrentImageIndex((prev) => (prev - 1 + imageDocuments.length) % imageDocuments.length);
+  };
+
+  const toggleDocumentSelection = (docId: string) => {
+    const newSelection = new Set(selectedDocuments);
+    if (newSelection.has(docId)) {
+      newSelection.delete(docId);
+    } else {
+      newSelection.add(docId);
+    }
+    setSelectedDocuments(newSelection);
+  };
+
+  const selectAllDocuments = () => {
+    setSelectedDocuments(new Set(projectDocuments.map(doc => doc.id)));
+  };
+
+  const clearSelection = () => {
+    setSelectedDocuments(new Set());
+  };
+
+  const bulkDownload = () => {
+    selectedDocuments.forEach(docId => {
+      const doc = projectDocuments.find(d => d.id === docId);
+      if (doc) {
+        const link = document.createElement('a');
+        link.href = doc.filePath;
+        link.download = doc.fileName || doc.name;
+        link.click();
+      }
+    });
+  };
+
+  const bulkDelete = () => {
+    if (selectedDocuments.size > 0 && confirm(`Delete ${selectedDocuments.size} selected files?`)) {
+      deleteMutation.mutate(Array.from(selectedDocuments));
+    }
+  };
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -154,9 +232,72 @@ export default function ProjectDetail({ params }: ProjectDetailProps) {
           {/* Project Documents */}
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <FileText className="h-5 w-5" />
-                Project Files & Media
+              <CardTitle className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <FileText className="h-5 w-5" />
+                  Project Files & Media
+                </div>
+                {projectDocuments.length > 0 && (
+                  <div className="flex items-center gap-2">
+                    {!selectionMode ? (
+                      <Button 
+                        variant="outline" 
+                        size="sm" 
+                        onClick={() => setSelectionMode(true)}
+                      >
+                        <CheckSquare className="h-4 w-4 mr-2" />
+                        Select
+                      </Button>
+                    ) : (
+                      <div className="flex items-center gap-2">
+                        <Button 
+                          variant="outline" 
+                          size="sm" 
+                          onClick={selectAllDocuments}
+                          disabled={selectedDocuments.size === projectDocuments.length}
+                        >
+                          Select All
+                        </Button>
+                        <Button 
+                          variant="outline" 
+                          size="sm" 
+                          onClick={clearSelection}
+                          disabled={selectedDocuments.size === 0}
+                        >
+                          Clear
+                        </Button>
+                        <Button 
+                          variant="outline" 
+                          size="sm" 
+                          onClick={bulkDownload}
+                          disabled={selectedDocuments.size === 0}
+                        >
+                          <FolderDown className="h-4 w-4 mr-2" />
+                          Download ({selectedDocuments.size})
+                        </Button>
+                        <Button 
+                          variant="destructive" 
+                          size="sm" 
+                          onClick={bulkDelete}
+                          disabled={selectedDocuments.size === 0 || deleteMutation.isPending}
+                        >
+                          <Trash2 className="h-4 w-4 mr-2" />
+                          Delete ({selectedDocuments.size})
+                        </Button>
+                        <Button 
+                          variant="ghost" 
+                          size="sm" 
+                          onClick={() => {
+                            setSelectionMode(false);
+                            clearSelection();
+                          }}
+                        >
+                          <X className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                )}
               </CardTitle>
             </CardHeader>
             <CardContent>
@@ -168,8 +309,26 @@ export default function ProjectDetail({ params }: ProjectDetailProps) {
                 </div>
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {projectDocuments.map((doc) => (
-                    <div key={doc.id} className="border rounded-lg bg-white overflow-hidden shadow-sm hover:shadow-md transition-shadow">
+                  {projectDocuments.map((doc, index) => (
+                    <div key={doc.id} className={`border rounded-lg bg-white overflow-hidden shadow-sm hover:shadow-md transition-shadow relative ${
+                      selectedDocuments.has(doc.id) ? 'ring-2 ring-blue-500' : ''
+                    }`}>
+                      {selectionMode && (
+                        <div className="absolute top-2 left-2 z-10">
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            className="h-6 w-6 p-0 bg-white/90 hover:bg-white"
+                            onClick={() => toggleDocumentSelection(doc.id)}
+                          >
+                            {selectedDocuments.has(doc.id) ? (
+                              <CheckSquare className="h-4 w-4 text-blue-600" />
+                            ) : (
+                              <Square className="h-4 w-4 text-gray-400" />
+                            )}
+                          </Button>
+                        </div>
+                      )}
                       {/* Image Preview */}
                       {(doc.category === 'photo' || doc.fileType?.startsWith('image/')) && (
                         <div className="aspect-video bg-gray-100 relative overflow-hidden">
@@ -177,7 +336,7 @@ export default function ProjectDetail({ params }: ProjectDetailProps) {
                             src={doc.filePath} 
                             alt={doc.name}
                             className="w-full h-full object-cover cursor-pointer hover:scale-105 transition-transform"
-                            onClick={() => window.open(doc.filePath, '_blank')}
+                            onClick={() => selectionMode ? toggleDocumentSelection(doc.id) : openGallery(index)}
                             onError={(e) => {
                               const target = e.target as HTMLImageElement;
                               target.style.display = 'none';
@@ -266,6 +425,74 @@ export default function ProjectDetail({ params }: ProjectDetailProps) {
           </Card>
         </div>
       </div>
+
+      {/* Lightbox Gallery Modal */}
+      {isGalleryOpen && imageDocuments.length > 0 && (
+        <div className="fixed inset-0 z-50 bg-black bg-opacity-90 flex items-center justify-center">
+          <div className="relative w-full h-full flex items-center justify-center">
+            {/* Close Button */}
+            <Button
+              variant="ghost"
+              size="sm"
+              className="absolute top-4 right-4 z-10 text-white hover:bg-white/20"
+              onClick={() => setIsGalleryOpen(false)}
+            >
+              <X className="h-6 w-6" />
+            </Button>
+
+            {/* Image Counter */}
+            <div className="absolute top-4 left-4 z-10 text-white bg-black/50 px-3 py-1 rounded">
+              {currentImageIndex + 1} of {imageDocuments.length}
+            </div>
+
+            {/* Previous Button */}
+            {imageDocuments.length > 1 && (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="absolute left-4 top-1/2 transform -translate-y-1/2 z-10 text-white hover:bg-white/20"
+                onClick={prevImage}
+              >
+                <ChevronLeft className="h-8 w-8" />
+              </Button>
+            )}
+
+            {/* Next Button */}
+            {imageDocuments.length > 1 && (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="absolute right-4 top-1/2 transform -translate-y-1/2 z-10 text-white hover:bg-white/20"
+                onClick={nextImage}
+              >
+                <ChevronRight className="h-8 w-8" />
+              </Button>
+            )}
+
+            {/* Main Image */}
+            <div className="max-w-[90vw] max-h-[90vh] flex items-center justify-center">
+              <img
+                src={imageDocuments[currentImageIndex]?.filePath}
+                alt={imageDocuments[currentImageIndex]?.name}
+                className="max-w-full max-h-full object-contain"
+                onClick={(e) => e.stopPropagation()}
+              />
+            </div>
+
+            {/* Image Info */}
+            <div className="absolute bottom-4 left-4 right-4 z-10 text-white bg-black/50 p-4 rounded">
+              <h3 className="font-medium">{imageDocuments[currentImageIndex]?.name}</h3>
+              {imageDocuments[currentImageIndex]?.description && (
+                <p className="text-sm opacity-80 mt-1">{imageDocuments[currentImageIndex]?.description}</p>
+              )}
+              <div className="flex items-center gap-4 mt-2 text-xs opacity-60">
+                <span>{format(new Date(imageDocuments[currentImageIndex]?.createdAt), 'MMM dd, yyyy')}</span>
+                <span>{(imageDocuments[currentImageIndex]?.fileSize / 1024 / 1024).toFixed(1)} MB</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
