@@ -181,6 +181,48 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Object storage routes for file uploads
+  app.post("/api/objects/upload", async (req, res) => {
+    try {
+      // For now, return a mock upload URL since we're using in-memory storage
+      // In production with real object storage, this would generate a presigned URL
+      const uploadURL = `https://storage.googleapis.com/mock-bucket/uploads/${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+      res.json({ uploadURL });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to generate upload URL" });
+    }
+  });
+
+  // Documents routes
+  app.get("/api/documents", async (req, res) => {
+    try {
+      const { projectId, clientId } = req.query;
+      let documents;
+      
+      if (projectId) {
+        documents = await storage.getDocumentsByProject(projectId as string);
+      } else if (clientId) {
+        documents = await storage.getDocumentsByClient(clientId as string);
+      } else {
+        documents = await storage.getDocuments();
+      }
+      
+      res.json(documents);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch documents" });
+    }
+  });
+
+  app.post("/api/documents", async (req, res) => {
+    try {
+      const validatedData = req.body; // We'll add proper validation schema later
+      const document = await storage.createDocument(validatedData);
+      res.status(201).json(document);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to create document" });
+    }
+  });
+
   app.delete("/api/projects/:id", async (req, res) => {
     try {
       const deleted = await storage.deleteProject(req.params.id);

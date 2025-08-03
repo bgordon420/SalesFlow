@@ -1,268 +1,209 @@
 import { useState } from "react";
-import { useParams } from "wouter";
-import { ArrowLeft, Ruler, Clock, FileText, Shield, Hammer, Settings } from "lucide-react";
+import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { useIsMobile } from "@/hooks/use-mobile";
-import { MobileHeader } from "@/components/mobile/MobileHeader";
-import { DigitalSignature } from "@/components/field/DigitalSignature";
-import { MeasurementTools } from "@/components/field/MeasurementTools";
-import { TimeTracker } from "@/components/field/TimeTracker";
-import { SafetyChecklist } from "@/components/field/SafetyChecklist";
-import { useQuery } from "@tanstack/react-query";
-
-type FieldTool = 'signature' | 'measurement' | 'time' | 'safety' | null;
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Badge } from "@/components/ui/badge";
+import { useAuth } from "@/hooks/useAuth";
+import { ProjectMediaUpload } from "@/components/mobile/ProjectMediaUpload";
+import { 
+  Camera, 
+  Video, 
+  Upload, 
+  ArrowLeft, 
+  MapPin, 
+  Clock,
+  User,
+  Calendar,
+  FileText,
+  Wrench
+} from "lucide-react";
 
 export default function FieldTools() {
-  const [activeTool, setActiveTool] = useState<FieldTool>(null);
-  const { clientId, projectId } = useParams();
-  const isMobile = useIsMobile();
+  const { user } = useAuth();
+  const [activeTab, setActiveTab] = useState("upload");
 
-  // Fetch client and project data for context
-  const { data: client } = useQuery({
-    queryKey: [`/api/clients/${clientId}`],
-    enabled: !!clientId,
-  });
-
-  const { data: project } = useQuery({
-    queryKey: [`/api/projects/${projectId}`],
-    enabled: !!projectId,
-  });
-
-  const fieldTools = [
-    {
-      id: 'signature' as const,
-      title: 'Digital Signature',
-      description: 'Capture electronic signatures for contracts and approvals',
-      icon: FileText,
-      color: 'text-blue-600',
-      bgColor: 'bg-blue-50',
-      features: ['Contract signing', 'Change order approval', 'Inspection sign-off', 'Legal compliance']
-    },
-    {
-      id: 'measurement' as const,
-      title: 'Measurement Tools',
-      description: 'Calculate areas, perimeters, and material requirements',
-      icon: Ruler,
-      color: 'text-green-600',
-      bgColor: 'bg-green-50',
-      features: ['Area calculations', 'Material estimates', 'Multiple shapes', 'Unit conversions']
-    },
-    {
-      id: 'time' as const,
-      title: 'Time Tracker',
-      description: 'Track billable hours and project time with GPS location',
-      icon: Clock,
-      color: 'text-purple-600',
-      bgColor: 'bg-purple-50',
-      features: ['Billable time tracking', 'GPS location logging', 'Task categorization', 'Automatic calculations']
-    },
-    {
-      id: 'safety' as const,
-      title: 'Safety Checklist',
-      description: 'Comprehensive safety inspections with photo verification',
-      icon: Shield,
-      color: 'text-red-600',
-      bgColor: 'bg-red-50',
-      features: ['Pre-work inspections', 'Photo verification', 'Compliance tracking', 'Incident reporting']
-    }
-  ];
-
-  const handleToolComplete = (toolId: FieldTool) => {
-    setActiveTool(null);
-    // Could add success notification or redirect here
-  };
-
-  if (activeTool) {
-    return (
-      <div className="min-h-screen bg-gray-50 p-4">
-        {activeTool === 'signature' && (
-          <DigitalSignature
-            onSave={() => handleToolComplete('signature')}
-            onCancel={() => setActiveTool(null)}
-            clientName={client?.name}
-            projectName={project?.name}
-            documentTitle="Field Work Agreement"
-          />
-        )}
-        
-        {activeTool === 'measurement' && (
-          <MeasurementTools
-            onSave={() => handleToolComplete('measurement')}
-            onCancel={() => setActiveTool(null)}
-            clientId={clientId}
-            projectId={projectId}
-          />
-        )}
-        
-        {activeTool === 'time' && (
-          <TimeTracker
-            clientId={clientId}
-            projectId={projectId}
-            onSave={() => handleToolComplete('time')}
-          />
-        )}
-        
-        {activeTool === 'safety' && (
-          <SafetyChecklist
-            clientId={clientId}
-            projectId={projectId}
-            onSave={() => handleToolComplete('safety')}
-            onCancel={() => setActiveTool(null)}
-          />
-        )}
-      </div>
-    );
-  }
-
-  if (isMobile) {
-    return (
-      <div className="min-h-screen bg-gray-50">
-        <MobileHeader 
-          title="Field Tools"
-          showBack={true}
-        />
-
-        <div className="mobile-container pb-20">
-          {/* Context Info */}
-          {(client || project) && (
-            <Card className="mobile-card mb-4">
-              <CardContent className="p-3">
-                <div className="text-sm">
-                  {client && <div className="font-medium text-gray-900">Client: {client.name}</div>}
-                  {project && <div className="text-gray-600">Project: {project.name}</div>}
-                </div>
-              </CardContent>
-            </Card>
-          )}
-
-          {/* Tool Grid */}
-          <div className="space-y-3">
-            {fieldTools.map((tool) => (
-              <Card 
-                key={tool.id}
-                className="mobile-card cursor-pointer active:scale-95 transition-transform"
-                onClick={() => setActiveTool(tool.id)}
-              >
-                <CardContent className="p-4">
-                  <div className="flex items-start gap-3">
-                    <div className={`w-12 h-12 rounded-lg ${tool.bgColor} flex items-center justify-center flex-shrink-0`}>
-                      <tool.icon className={`w-6 h-6 ${tool.color}`} />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="font-semibold text-gray-900 mb-1">{tool.title}</div>
-                      <div className="text-sm text-gray-600 mb-2">{tool.description}</div>
-                      <div className="flex flex-wrap gap-1">
-                        {tool.features.slice(0, 2).map((feature, index) => (
-                          <span key={index} className="text-xs bg-gray-100 text-gray-700 px-2 py-1 rounded-full">
-                            {feature}
-                          </span>
-                        ))}
-                        {tool.features.length > 2 && (
-                          <span className="text-xs text-gray-500">+{tool.features.length - 2} more</span>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-
-          {/* Help Section */}
-          <Card className="mobile-card mt-6">
-            <CardContent className="p-4 text-center">
-              <Hammer className="w-8 h-8 text-gray-400 mx-auto mb-2" />
-              <div className="text-sm font-medium text-gray-900 mb-1">Field Worker Tools</div>
-              <div className="text-xs text-gray-600">
-                Professional tools designed for on-site productivity and compliance in commercial flooring projects.
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-      </div>
-    );
-  }
-
-  // Desktop version
   return (
-    <div className="min-h-screen bg-gray-50">
-      <div className="container mx-auto px-4 py-8">
-        <div className="flex items-center gap-4 mb-8">
-          <Button variant="ghost" onClick={() => window.history.back()}>
+    <div className="container mx-auto px-4 py-6 max-w-4xl">
+      {/* Header */}
+      <div className="flex items-center gap-4 mb-6">
+        <Link href="/dashboard">
+          <Button variant="ghost" size="sm">
             <ArrowLeft className="h-4 w-4 mr-2" />
-            Back
+            Back to Dashboard
           </Button>
-          <div>
-            <h1 className="text-3xl font-bold text-gray-900">Field Worker Tools</h1>
-            <p className="text-gray-600 mt-1">Professional tools for on-site productivity and compliance</p>
-          </div>
+        </Link>
+        <div>
+          <h1 className="text-2xl font-bold">Field Tools</h1>
+          <p className="text-gray-600">Mobile productivity suite for field workers</p>
         </div>
+      </div>
 
-        {/* Context Info */}
-        {(client || project) && (
-          <Card className="mb-6">
-            <CardContent className="p-4">
-              <div className="flex items-center gap-4">
-                <Settings className="h-5 w-5 text-gray-400" />
-                <div>
-                  {client && <div className="font-medium text-gray-900">Client: {client.name}</div>}
-                  {project && <div className="text-gray-600">Project: {project.name}</div>}
-                </div>
+      {/* User Info Card */}
+      {user && (
+        <Card className="mb-6">
+          <CardContent className="p-4">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center">
+                <User className="h-5 w-5 text-blue-600" />
               </div>
-            </CardContent>
-          </Card>
-        )}
-
-        {/* Tools Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-6">
-          {fieldTools.map((tool) => (
-            <Card 
-              key={tool.id}
-              className="cursor-pointer hover:shadow-lg transition-all duration-200 hover:scale-[1.02]"
-              onClick={() => setActiveTool(tool.id)}
-            >
-              <CardHeader>
-                <div className="flex items-center gap-3">
-                  <div className={`w-12 h-12 rounded-lg ${tool.bgColor} flex items-center justify-center`}>
-                    <tool.icon className={`w-6 h-6 ${tool.color}`} />
-                  </div>
-                  <div>
-                    <CardTitle className="text-lg">{tool.title}</CardTitle>
-                    <CardDescription>{tool.description}</CardDescription>
-                  </div>
+              <div>
+                <div className="font-medium">
+                  {user.firstName || ''} {user.lastName || ''}
                 </div>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-2">
-                  <div className="text-sm font-medium text-gray-700">Key Features:</div>
-                  <div className="grid grid-cols-2 gap-2">
-                    {tool.features.map((feature, index) => (
-                      <div key={index} className="text-sm text-gray-600 flex items-center gap-2">
-                        <div className="w-1.5 h-1.5 bg-gray-400 rounded-full"></div>
-                        {feature}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-
-        {/* Help Section */}
-        <Card className="mt-8">
-          <CardContent className="p-6 text-center">
-            <Hammer className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-            <h3 className="text-lg font-semibold text-gray-900 mb-2">Professional Field Tools</h3>
-            <p className="text-gray-600 max-w-2xl mx-auto">
-              These tools are specifically designed for commercial flooring contractors to improve on-site 
-              productivity, ensure compliance, and maintain professional standards. Each tool integrates 
-              with your CRM to provide seamless documentation and billing.
-            </p>
+                <div className="text-sm text-gray-600">{user.email || 'No email'}</div>
+              </div>
+              <div className="ml-auto">
+                <Badge variant="outline" className="text-xs">
+                  <Clock className="h-3 w-3 mr-1" />
+                  {new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                </Badge>
+              </div>
+            </div>
           </CardContent>
         </Card>
-      </div>
+      )}
+
+      {/* Main Tools */}
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
+        <TabsList className="grid w-full grid-cols-4">
+          <TabsTrigger value="upload" className="flex flex-col gap-1 h-16">
+            <Upload className="h-4 w-4" />
+            <span className="text-xs">Upload</span>
+          </TabsTrigger>
+          <TabsTrigger value="photos" className="flex flex-col gap-1 h-16">
+            <Camera className="h-4 w-4" />
+            <span className="text-xs">Photos</span>
+          </TabsTrigger>
+          <TabsTrigger value="videos" className="flex flex-col gap-1 h-16">
+            <Video className="h-4 w-4" />
+            <span className="text-xs">Videos</span>
+          </TabsTrigger>
+          <TabsTrigger value="tools" className="flex flex-col gap-1 h-16">
+            <Wrench className="h-4 w-4" />
+            <span className="text-xs">Tools</span>
+          </TabsTrigger>
+        </TabsList>
+
+        {/* Upload Tab */}
+        <TabsContent value="upload">
+          <ProjectMediaUpload />
+        </TabsContent>
+
+        {/* Photos Tab */}
+        <TabsContent value="photos">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Camera className="h-5 w-5" />
+                Quick Photo Capture
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="text-center py-8">
+                <Camera className="h-12 w-12 mx-auto mb-4 text-gray-400" />
+                <h3 className="text-lg font-medium mb-2">Capture Project Photos</h3>
+                <p className="text-gray-600 mb-4">
+                  Take photos directly from your camera and attach them to projects instantly
+                </p>
+                <Button onClick={() => setActiveTab("upload")}>
+                  <Camera className="h-4 w-4 mr-2" />
+                  Start Taking Photos
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* Videos Tab */}
+        <TabsContent value="videos">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Video className="h-5 w-5" />
+                Video Recording
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="text-center py-8">
+                <Video className="h-12 w-12 mx-auto mb-4 text-gray-400" />
+                <h3 className="text-lg font-medium mb-2">Record Project Videos</h3>
+                <p className="text-gray-600 mb-4">
+                  Record progress videos, walkthroughs, and site documentation
+                </p>
+                <Button onClick={() => setActiveTab("upload")}>
+                  <Video className="h-4 w-4 mr-2" />
+                  Start Recording
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* Tools Tab */}
+        <TabsContent value="tools">
+          <div className="grid gap-4">
+            {/* Quick Access Tools */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Wrench className="h-5 w-5" />
+                  Quick Access
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="grid grid-cols-2 gap-3">
+                  <Link href="/projects">
+                    <Button variant="outline" className="w-full h-16 flex flex-col gap-1">
+                      <FileText className="h-5 w-5" />
+                      <span className="text-xs">Projects</span>
+                    </Button>
+                  </Link>
+                  <Link href="/clients">
+                    <Button variant="outline" className="w-full h-16 flex flex-col gap-1">
+                      <User className="h-5 w-5" />
+                      <span className="text-xs">Clients</span>
+                    </Button>
+                  </Link>
+                  <Link href="/communications">
+                    <Button variant="outline" className="w-full h-16 flex flex-col gap-1">
+                      <Calendar className="h-5 w-5" />
+                      <span className="text-xs">Comms</span>
+                    </Button>
+                  </Link>
+                  <Link href="/documents">
+                    <Button variant="outline" className="w-full h-16 flex flex-col gap-1">
+                      <Upload className="h-5 w-5" />
+                      <span className="text-xs">Files</span>
+                    </Button>
+                  </Link>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Location Info */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <MapPin className="h-5 w-5" />
+                  Location Info
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="text-center py-4">
+                  <MapPin className="h-8 w-8 mx-auto mb-2 text-gray-400" />
+                  <p className="text-sm text-gray-600">
+                    Location services will be integrated to tag uploads with GPS coordinates
+                  </p>
+                  <Button variant="outline" size="sm" className="mt-2" disabled>
+                    Enable Location
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }
