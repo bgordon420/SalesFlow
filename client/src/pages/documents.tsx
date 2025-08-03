@@ -32,8 +32,8 @@ import { format } from "date-fns";
 
 export default function Documents() {
   const [searchTerm, setSearchTerm] = useState("");
-  const [selectedClientId, setSelectedClientId] = useState("");
-  const [selectedProjectId, setSelectedProjectId] = useState("");
+  const [selectedClientId, setSelectedClientId] = useState("all");
+  const [selectedProjectId, setSelectedProjectId] = useState("all");
   const [isUploadOpen, setIsUploadOpen] = useState(false);
   
   const { toast } = useToast();
@@ -88,8 +88,8 @@ export default function Documents() {
 
   const clearFilters = () => {
     setSearchTerm("");
-    setSelectedClientId("");
-    setSelectedProjectId("");
+    setSelectedClientId("all");
+    setSelectedProjectId("all");
   };
 
   const getFileIcon = (fileType: string) => {
@@ -161,7 +161,7 @@ export default function Documents() {
                   <SelectValue placeholder="All clients" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">All clients</SelectItem>
+                  <SelectItem value="all">All clients</SelectItem>
                   {clients.map((client) => (
                     <SelectItem key={client.id} value={client.id}>
                       {client.name}
@@ -178,7 +178,7 @@ export default function Documents() {
                   <SelectValue placeholder="All projects" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">All projects</SelectItem>
+                  <SelectItem value="all">All projects</SelectItem>
                   {projects.map((project) => (
                     <SelectItem key={project.id} value={project.id}>
                       {project.name}

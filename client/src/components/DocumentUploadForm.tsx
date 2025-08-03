@@ -66,8 +66,8 @@ export function DocumentUploadForm({ open, onOpenChange }: DocumentUploadFormPro
       name: "",
       description: "",
       category: "other",
-      clientId: "",
-      projectId: "",
+      clientId: "none",
+      projectId: "none",
     },
   });
 
@@ -113,13 +113,13 @@ export function DocumentUploadForm({ open, onOpenChange }: DocumentUploadFormPro
       const file = result.successful[0];
       setUploadedFile({
         url: file.uploadURL as string,
-        name: file.name,
+        name: file.name || "Unknown file",
         size: file.size || 0,
         type: file.type || "application/octet-stream",
       });
       
       // Auto-fill the document name if not already filled
-      if (!form.getValues("name")) {
+      if (!form.getValues("name") && file.name) {
         form.setValue("name", file.name);
       }
     }
@@ -137,6 +137,8 @@ export function DocumentUploadForm({ open, onOpenChange }: DocumentUploadFormPro
 
     finalizeMutation.mutate({
       ...data,
+      clientId: data.clientId === "none" ? undefined : data.clientId,
+      projectId: data.projectId === "none" ? undefined : data.projectId,
       documentUrl: uploadedFile.url,
       fileType: uploadedFile.type,
       fileSize: uploadedFile.size,
@@ -260,7 +262,7 @@ export function DocumentUploadForm({ open, onOpenChange }: DocumentUploadFormPro
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      <SelectItem value="">No client</SelectItem>
+                      <SelectItem value="none">No client</SelectItem>
                       {clients.map((client) => (
                         <SelectItem key={client.id} value={client.id}>
                           {client.name}
@@ -286,7 +288,7 @@ export function DocumentUploadForm({ open, onOpenChange }: DocumentUploadFormPro
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      <SelectItem value="">No project</SelectItem>
+                      <SelectItem value="none">No project</SelectItem>
                       {projects.map((project) => (
                         <SelectItem key={project.id} value={project.id}>
                           {project.name}
