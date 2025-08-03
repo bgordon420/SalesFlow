@@ -15,9 +15,11 @@ import { useToast } from "@/hooks/use-toast";
 interface CommunicationFormProps {
   onSuccess: () => void;
   defaultClientId?: string;
+  communicationId?: string;
+  initialData?: any;
 }
 
-export default function CommunicationForm({ onSuccess, defaultClientId }: CommunicationFormProps) {
+export default function CommunicationForm({ onSuccess, defaultClientId, communicationId, initialData }: CommunicationFormProps) {
   const { toast } = useToast();
   
   const { data: clients = [] } = useQuery<Client[]>({
@@ -36,7 +38,7 @@ export default function CommunicationForm({ onSuccess, defaultClientId }: Commun
       actualOutcome: z.string().optional(),
       roiNotes: z.string().optional(),
     })),
-    defaultValues: {
+    defaultValues: initialData || {
       clientId: defaultClientId || "",
       projectId: "none",
       type: "note",
@@ -64,13 +66,17 @@ export default function CommunicationForm({ onSuccess, defaultClientId }: Commun
         ...data,
         projectId: data.projectId === "none" ? null : data.projectId,
       };
-      return apiRequest("POST", "/api/communications", submitData);
+      if (communicationId) {
+        return apiRequest("PATCH", `/api/communications/${communicationId}`, submitData);
+      } else {
+        return apiRequest("POST", "/api/communications", submitData);
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/communications"] });
       toast({
         title: "Success",
-        description: "Communication logged successfully",
+        description: communicationId ? "Communication updated successfully" : "Communication logged successfully",
       });
       onSuccess();
     },
@@ -314,7 +320,10 @@ export default function CommunicationForm({ onSuccess, defaultClientId }: Commun
             type="submit"
             disabled={createMutation.isPending}
           >
-            {createMutation.isPending ? "Logging..." : "Log Communication"}
+            {createMutation.isPending 
+              ? (communicationId ? "Updating..." : "Logging...") 
+              : (communicationId ? "Update Communication" : "Log Communication")
+            }
           </Button>
         </div>
       </form>

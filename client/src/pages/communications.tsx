@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Plus, MessageSquare, Phone, Mail, Users, FileText, Calendar, Filter, Gift } from "lucide-react";
+import { Plus, MessageSquare, Phone, Mail, Users, FileText, Calendar, Filter, Gift, Edit, Trash2 } from "lucide-react";
 import CommunicationForm from "@/components/communication-form";
 import { MobileHeader } from "@/components/mobile/MobileHeader";
 import { CommunicationWithClient, Client } from "@shared/schema";
@@ -16,6 +16,8 @@ import { useToast } from "@/hooks/use-toast";
 
 export default function Communications() {
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [editDialogOpen, setEditDialogOpen] = useState(false);
+  const [editingCommunication, setEditingCommunication] = useState<CommunicationWithClient | null>(null);
   const [clientFilter, setClientFilter] = useState("all");
   const { toast } = useToast();
 
@@ -46,6 +48,34 @@ export default function Communications() {
       });
     },
   });
+
+  const handleEdit = (communication: CommunicationWithClient) => {
+    const editData = {
+      clientId: communication.clientId,
+      projectId: communication.projectId || "none",
+      type: communication.type,
+      subject: communication.subject,
+      content: communication.content,
+      giftType: communication.giftType || "",
+      expense: communication.expense || "",
+      expectedOutcome: communication.expectedOutcome || "",
+      actualOutcome: communication.actualOutcome || "",
+      roiNotes: communication.roiNotes || "",
+    };
+    setEditingCommunication(communication);
+    setEditDialogOpen(true);
+  };
+
+  const handleEditSuccess = () => {
+    setEditDialogOpen(false);
+    setEditingCommunication(null);
+  };
+
+
+
+  const handleDialogClose = () => {
+    setDialogOpen(false);
+  };
 
   const getTypeIcon = (type: string) => {
     switch (type) {
@@ -91,17 +121,6 @@ export default function Communications() {
     });
   };
 
-  const handleDelete = (id: string) => {
-    if (confirm("Are you sure you want to delete this communication?")) {
-      deleteCommunicationMutation.mutate(id);
-    }
-  };
-
-  const handleDialogClose = () => {
-    setDialogOpen(false);
-    queryClient.invalidateQueries({ queryKey: ["/api/communications"] });
-  };
-
   const filteredCommunications = communications.filter((communication: CommunicationWithClient) => {
     return !clientFilter || clientFilter === "all" || communication.clientId === clientFilter;
   });
@@ -132,6 +151,33 @@ export default function Communications() {
                   <DialogTitle>Log New Communication</DialogTitle>
                 </DialogHeader>
                 <CommunicationForm onSuccess={handleDialogClose} />
+              </DialogContent>
+            </Dialog>
+
+            {/* Edit Dialog */}
+            <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
+              <DialogContent className="sm:max-w-[600px]">
+                <DialogHeader>
+                  <DialogTitle>Edit Communication</DialogTitle>
+                </DialogHeader>
+                {editingCommunication && (
+                  <CommunicationForm 
+                    onSuccess={handleEditSuccess}
+                    communicationId={editingCommunication.id}
+                    initialData={{
+                      clientId: editingCommunication.clientId,
+                      projectId: editingCommunication.projectId || "none",
+                      type: editingCommunication.type,
+                      subject: editingCommunication.subject,
+                      content: editingCommunication.content,
+                      giftType: editingCommunication.giftType || "",
+                      expense: editingCommunication.expense || "",
+                      expectedOutcome: editingCommunication.expectedOutcome || "",
+                      actualOutcome: editingCommunication.actualOutcome || "",
+                      roiNotes: editingCommunication.roiNotes || "",
+                    }}
+                  />
+                )}
               </DialogContent>
             </Dialog>
           </div>
@@ -246,14 +292,25 @@ export default function Communications() {
                           </div>
                         </TableCell>
                         <TableCell className="text-right">
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => handleDelete(communication.id)}
-                            disabled={deleteCommunicationMutation.isPending}
-                          >
-                            Delete
-                          </Button>
+                          <div className="flex items-center justify-end gap-2">
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => handleEdit(communication)}
+                              className="h-8 w-8 p-0"
+                            >
+                              <Edit className="h-4 w-4" />
+                            </Button>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => handleDelete(communication.id)}
+                              disabled={deleteCommunicationMutation.isPending}
+                              className="h-8 w-8 p-0"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          </div>
                         </TableCell>
                       </TableRow>
                     ))}

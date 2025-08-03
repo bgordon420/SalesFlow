@@ -210,6 +210,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.patch("/api/communications/:id", async (req, res) => {
+    try {
+      const validatedData = insertCommunicationSchema.parse(req.body);
+      const communication = await storage.updateCommunication(req.params.id, validatedData);
+      res.json(communication);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Invalid communication data", errors: error.errors });
+      }
+      res.status(500).json({ message: "Failed to update communication" });
+    }
+  });
+
   // Dashboard metrics
   app.get("/api/dashboard/metrics", async (req, res) => {
     try {
