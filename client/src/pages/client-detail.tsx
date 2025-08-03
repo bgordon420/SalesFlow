@@ -6,8 +6,12 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { ArrowLeft, User, Phone, Mail, MapPin, MessageSquare, Plus, Calendar, FileText, Users, Edit, Trash2 } from "lucide-react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ArrowLeft, User, Phone, Mail, MapPin, MessageSquare, Plus, Calendar, FileText, Users, Edit, Trash2, NotebookPen, Bell, Settings } from "lucide-react";
 import CommunicationForm from "@/components/communication-form";
+import { ClientNotes } from "@/components/client-notes";
+import { FollowUpReminders } from "@/components/follow-up-reminders";
+import { ClientPreferences } from "@/components/client-preferences";
 import { Client, CommunicationWithClient } from "@shared/schema";
 import { apiRequest } from "@/lib/queryClient";
 import { queryClient } from "@/lib/queryClient";
@@ -214,86 +218,121 @@ export default function ClientDetail() {
           </CardContent>
         </Card>
 
-        {/* Communications Section */}
-        <Card>
-          <CardHeader>
-            <div className="flex justify-between items-center">
-              <CardTitle className="flex items-center">
-                <MessageSquare className="mr-2 h-5 w-5" />
-                Communication History ({communications.length})
-              </CardTitle>
-              <Button onClick={() => setDialogOpen(true)}>
-                <Plus className="mr-2 h-4 w-4" />
-                Log Communication
-              </Button>
-            </div>
-          </CardHeader>
-          <CardContent>
-            {communicationsLoading ? (
-              <div className="text-center py-8">Loading communications...</div>
-            ) : communications.length === 0 ? (
-              <div className="text-center py-8 text-gray-500">
-                No communications recorded for this client yet. Log your first interaction!
-              </div>
-            ) : (
-              <div className="overflow-x-auto">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Type</TableHead>
-                      <TableHead>Subject</TableHead>
-                      <TableHead>Project</TableHead>
-                      <TableHead>Date</TableHead>
-                      <TableHead>Content</TableHead>
-                      <TableHead className="text-right">Actions</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {communications.map((communication) => (
-                      <TableRow key={communication.id}>
-                        <TableCell>
-                          <Badge className={getTypeColor(communication.type)}>
-                            <div className="flex items-center space-x-1">
-                              {getTypeIcon(communication.type)}
-                              <span className="ml-1">
-                                {communication.type.charAt(0).toUpperCase() + communication.type.slice(1)}
-                              </span>
-                            </div>
-                          </Badge>
-                        </TableCell>
-                        <TableCell className="font-medium">{communication.subject}</TableCell>
-                        <TableCell>
-                          {communication.project ? communication.project.name : '-'}
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex items-center text-sm">
-                            <Calendar className="mr-1 h-3 w-3" />
-                            {formatDate(communication.createdAt)}
-                          </div>
-                        </TableCell>
-                        <TableCell className="max-w-xs">
-                          <p className="text-sm text-gray-600 truncate">
-                            {communication.content}
-                          </p>
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => handleDelete(communication.id)}
-                            disabled={deleteCommunicationMutation.isPending}
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-            )}
-          </CardContent>
-        </Card>
+        {/* Client Relationship Management Tabs */}
+        <Tabs defaultValue="communications" className="space-y-6">
+          <TabsList className="grid w-full grid-cols-4">
+            <TabsTrigger value="communications" className="flex items-center gap-2">
+              <MessageSquare className="h-4 w-4" />
+              Communications
+            </TabsTrigger>
+            <TabsTrigger value="notes" className="flex items-center gap-2">
+              <NotebookPen className="h-4 w-4" />
+              Notes
+            </TabsTrigger>
+            <TabsTrigger value="reminders" className="flex items-center gap-2">
+              <Bell className="h-4 w-4" />
+              Reminders
+            </TabsTrigger>
+            <TabsTrigger value="preferences" className="flex items-center gap-2">
+              <Settings className="h-4 w-4" />
+              Preferences
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="communications">
+            <Card>
+              <CardHeader>
+                <div className="flex justify-between items-center">
+                  <CardTitle className="flex items-center">
+                    <MessageSquare className="mr-2 h-5 w-5" />
+                    Communication History ({communications.length})
+                  </CardTitle>
+                  <Button onClick={() => setDialogOpen(true)}>
+                    <Plus className="mr-2 h-4 w-4" />
+                    Log Communication
+                  </Button>
+                </div>
+              </CardHeader>
+              <CardContent>
+                {communicationsLoading ? (
+                  <div className="text-center py-8">Loading communications...</div>
+                ) : communications.length === 0 ? (
+                  <div className="text-center py-8 text-gray-500">
+                    No communications recorded for this client yet. Log your first interaction!
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Type</TableHead>
+                          <TableHead>Subject</TableHead>
+                          <TableHead>Project</TableHead>
+                          <TableHead>Date</TableHead>
+                          <TableHead>Content</TableHead>
+                          <TableHead className="text-right">Actions</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {communications.map((communication) => (
+                          <TableRow key={communication.id}>
+                            <TableCell>
+                              <Badge className={getTypeColor(communication.type)}>
+                                <div className="flex items-center space-x-1">
+                                  {getTypeIcon(communication.type)}
+                                  <span className="ml-1">
+                                    {communication.type.charAt(0).toUpperCase() + communication.type.slice(1)}
+                                  </span>
+                                </div>
+                              </Badge>
+                            </TableCell>
+                            <TableCell className="font-medium">{communication.subject}</TableCell>
+                            <TableCell>
+                              {communication.project ? communication.project.name : '-'}
+                            </TableCell>
+                            <TableCell>
+                              <div className="flex items-center text-sm">
+                                <Calendar className="mr-1 h-3 w-3" />
+                                {formatDate(communication.createdAt)}
+                              </div>
+                            </TableCell>
+                            <TableCell className="max-w-xs">
+                              <p className="text-sm text-gray-600 truncate">
+                                {communication.content}
+                              </p>
+                            </TableCell>
+                            <TableCell className="text-right">
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => handleDelete(communication.id)}
+                                disabled={deleteCommunicationMutation.isPending}
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="notes">
+            <ClientNotes clientId={client.id} />
+          </TabsContent>
+
+          <TabsContent value="reminders">
+            <FollowUpReminders />
+          </TabsContent>
+
+          <TabsContent value="preferences">
+            <ClientPreferences clientId={client.id} />
+          </TabsContent>
+        </Tabs>
 
         {/* Communication Dialog */}
         <Dialog open={dialogOpen} onOpenChange={handleDialogClose}>

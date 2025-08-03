@@ -1,10 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Users, Briefcase, DollarSign, Trophy, Download, Plus, UserPlus, Building, MessageSquare, BarChart3 } from "lucide-react";
+import { Users, Briefcase, DollarSign, Trophy, Download, Plus, UserPlus, Building, MessageSquare, BarChart3, Bell, Clock, AlertCircle } from "lucide-react";
 import { Link } from "wouter";
-import { ProjectWithClient } from "@shared/schema";
+import { ProjectWithClient, FollowUpReminderWithDetails } from "@shared/schema";
+import { format } from "date-fns";
 
 interface DashboardMetrics {
   totalClients: number;
@@ -19,6 +20,11 @@ interface DashboardMetrics {
 export default function Dashboard() {
   const { data: metrics, isLoading } = useQuery<DashboardMetrics>({
     queryKey: ["/api/dashboard/metrics"],
+  });
+
+  const { data: upcomingReminders = [], isLoading: remindersLoading } = useQuery<FollowUpReminderWithDetails[]>({
+    queryKey: ["/api/reminders", { upcoming: true }],
+    queryFn: () => fetch('/api/reminders?upcoming=true').then(res => res.json()),
   });
 
   const handleExportClients = async () => {
@@ -50,6 +56,16 @@ export default function Dashboard() {
         return 'bg-gray-100 text-gray-800';
       default:
         return 'bg-gray-100 text-gray-800';
+    }
+  };
+
+  const getPriorityColor = (priority: string) => {
+    switch (priority) {
+      case 'urgent': return 'bg-red-100 text-red-800 border-red-200';
+      case 'high': return 'bg-orange-100 text-orange-800 border-orange-200';
+      case 'medium': return 'bg-yellow-100 text-yellow-800 border-yellow-200';
+      case 'low': return 'bg-green-100 text-green-800 border-green-200';
+      default: return 'bg-gray-100 text-gray-800 border-gray-200';
     }
   };
 
@@ -247,59 +263,64 @@ export default function Dashboard() {
             </CardContent>
           </Card>
 
-          {/* Client Categories */}
+          {/* Upcoming Reminders */}
           <Card>
-            <div className="px-4 py-5 sm:px-6 border-b border-gray-200">
-              <h3 className="text-lg leading-6 font-medium text-gray-900">Clients by Category</h3>
-              <p className="mt-1 max-w-2xl text-sm text-gray-500">Distribution of your client base</p>
-            </div>
-            <CardContent className="px-4 py-5 sm:p-6">
-              <div className="space-y-4">
-                {Object.entries(metrics?.clientsByCategory || {}).map(([category, count]) => {
-                  const percentage = metrics?.totalClients ? Math.round((count / metrics.totalClients) * 100) : 0;
-                  const displayName = category.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
-                  
-                  return (
-                    <div key={category} className="flex items-center justify-between">
-                      <div className="flex items-center">
-                        <div className={`h-4 w-4 rounded-full mr-3 ${
-                          category === 'general_contractor' ? 'bg-primary' :
-                          category === 'property_manager' ? 'bg-green-500' : 'bg-yellow-500'
-                        }`} />
-                        <span className="text-sm font-medium text-gray-900">{displayName}</span>
+            <CardHeader className="pb-3">
+              <CardTitle className="flex items-center gap-2">
+                <Bell className="h-5 w-5 text-orange-500" />
+                Upcoming Follow-ups
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {remindersLoading ? (
+                <div className="text-center py-8">Loading reminders...</div>
+              ) : upcomingReminders.length === 0 ? (
+                <div className="text-center py-8 text-gray-500">
+                  <Clock className="h-12 w-12 text-gray-300 mx-auto mb-4" />
+                  <p>No upcoming reminders</p>
+                  <p className="text-sm">All caught up!</p>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {upcomingReminders.slice(0, 5).map((reminder) => (
+                    <div key={reminder.id} className="flex items-start gap-3 p-3 border rounded-lg hover:bg-gray-50">
+                      <div className="flex-shrink-0 mt-1">
+                        {reminder.priority === 'urgent' && <AlertCircle className="h-4 w-4 text-red-500" />}
+                        {reminder.priority === 'high' && <Clock className="h-4 w-4 text-orange-500" />}
+                        {['medium', 'low'].includes(reminder.priority) && <Bell className="h-4 w-4 text-blue-500" />}
                       </div>
-                      <div className="flex items-center">
-                        <span className="text-sm text-gray-500 mr-4">{count}</span>
-                        <div className="w-24 bg-gray-200 rounded-full h-2">
-                          <div 
-                            className={`h-2 rounded-full ${
-                              category === 'general_contractor' ? 'bg-primary' :
-                              category === 'property_manager' ? 'bg-green-500' : 'bg-yellow-500'
-                            }`} 
-                            style={{ width: `${percentage}%` }}
-                          />
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 mb-1">
+                          <h4 className="text-sm font-medium text-gray-900 truncate">
+                            {reminder.description}
+                          </h4>
+                          <Badge className={`text-xs ${getPriorityColor(reminder.priority)}`}>
+                            {reminder.priority}
+                          </Badge>
                         </div>
-                        <span className="text-sm text-gray-500 ml-2">{percentage}%</span>
+                        <p className="text-sm text-gray-600 mb-1">
+                          {reminder.client.name}
+                        </p>
+                        <p className="text-xs text-gray-500">
+                          Due: {format(new Date(reminder.reminderDate), 'MMM d, yyyy')}
+                        </p>
                       </div>
+                      <Link href={`/clients/${reminder.client.id}`}>
+                        <Button variant="ghost" size="sm" className="h-8 px-2">
+                          <MessageSquare className="h-3 w-3" />
+                        </Button>
+                      </Link>
                     </div>
-                  );
-                })}
-              </div>
-
-              <div className="mt-6 grid grid-cols-3 gap-4 text-center">
-                <div className="bg-gray-50 rounded-lg p-3">
-                  <div className="text-lg font-semibold text-gray-900">{metrics?.totalClients || 0}</div>
-                  <div className="text-xs text-gray-500">Total Clients</div>
+                  ))}
+                  {upcomingReminders.length > 5 && (
+                    <div className="text-center pt-2 border-t">
+                      <p className="text-sm text-gray-500">
+                        +{upcomingReminders.length - 5} more reminders
+                      </p>
+                    </div>
+                  )}
                 </div>
-                <div className="bg-gray-50 rounded-lg p-3">
-                  <div className="text-lg font-semibold text-gray-900">{metrics?.activeProjects || 0}</div>
-                  <div className="text-xs text-gray-500">Active Projects</div>
-                </div>
-                <div className="bg-gray-50 rounded-lg p-3">
-                  <div className="text-lg font-semibold text-gray-900">{metrics?.projectsByStatus?.complete || 0}</div>
-                  <div className="text-xs text-gray-500">Completed</div>
-                </div>
-              </div>
+              )}
             </CardContent>
           </Card>
         </div>

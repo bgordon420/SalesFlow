@@ -7,7 +7,10 @@ import {
   insertCommunicationSchema,
   insertProjectConversationSchema,
   insertProjectTeamMemberSchema,
-  insertDocumentSchema
+  insertDocumentSchema,
+  insertClientNoteSchema,
+  insertFollowUpReminderSchema,
+  insertClientPreferencesSchema
 } from "@shared/schema";
 import { z } from "zod";
 import { setupAuth, isAuthenticated } from "./replitAuth";
@@ -461,7 +464,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         documentUrl,
         {
           owner: userId,
-          visibility: "private"
+          visibility: "private" as any
         }
       );
 
@@ -485,6 +488,180 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Invalid document data", errors: error.errors });
       }
       res.status(500).json({ message: "Failed to finalize upload" });
+    }
+  });
+
+  // Client relationship management routes
+  
+  // Client Notes
+  app.get("/api/clients/:clientId/notes", isAuthenticated, async (req, res) => {
+    try {
+      const notes = await storage.getClientNotes(req.params.clientId);
+      res.json(notes);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch client notes" });
+    }
+  });
+
+  app.post("/api/clients/:clientId/notes", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const validatedData = insertClientNoteSchema.parse({
+        ...req.body,
+        clientId: req.params.clientId,
+        userId: userId,
+      });
+      const note = await storage.createClientNote(validatedData);
+      res.status(201).json(note);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Invalid note data", errors: error.errors });
+      }
+      res.status(500).json({ message: "Failed to create note" });
+    }
+  });
+
+  app.put("/api/client-notes/:id", isAuthenticated, async (req, res) => {
+    try {
+      const validatedData = insertClientNoteSchema.partial().parse(req.body);
+      const note = await storage.updateClientNote(req.params.id, validatedData);
+      if (!note) {
+        return res.status(404).json({ message: "Note not found" });
+      }
+      res.json(note);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Invalid note data", errors: error.errors });
+      }
+      res.status(500).json({ message: "Failed to update note" });
+    }
+  });
+
+  app.delete("/api/client-notes/:id", isAuthenticated, async (req, res) => {
+    try {
+      const success = await storage.deleteClientNote(req.params.id);
+      if (!success) {
+        return res.status(404).json({ message: "Note not found" });
+      }
+      res.status(204).send();
+    } catch (error) {
+      res.status(500).json({ message: "Failed to delete note" });
+    }
+  });
+
+  // Follow-up Reminders
+  app.get("/api/reminders", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { upcoming } = req.query;
+      
+      let reminders;
+      if (upcoming === 'true') {
+        reminders = await storage.getUpcomingReminders(userId);
+      } else {
+        reminders = await storage.getFollowUpReminders(userId);
+      }
+      
+      res.json(reminders);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch reminders" });
+    }
+  });
+
+  app.post("/api/reminders", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const validatedData = insertFollowUpReminderSchema.parse({
+        ...req.body,
+        userId: userId,
+      });
+      const reminder = await storage.createFollowUpReminder(validatedData);
+      res.status(201).json(reminder);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Invalid reminder data", errors: error.errors });
+      }
+      res.status(500).json({ message: "Failed to create reminder" });
+    }
+  });
+
+  app.put("/api/reminders/:id", isAuthenticated, async (req, res) => {
+    try {
+      const validatedData = insertFollowUpReminderSchema.partial().parse(req.body);
+      const reminder = await storage.updateFollowUpReminder(req.params.id, validatedData);
+      if (!reminder) {
+        return res.status(404).json({ message: "Reminder not found" });
+      }
+      res.json(reminder);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Invalid reminder data", errors: error.errors });
+      }
+      res.status(500).json({ message: "Failed to update reminder" });
+    }
+  });
+
+  app.post("/api/reminders/:id/complete", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const reminder = await storage.completeFollowUpReminder(req.params.id, userId);
+      if (!reminder) {
+        return res.status(404).json({ message: "Reminder not found" });
+      }
+      res.json(reminder);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to complete reminder" });
+    }
+  });
+
+  app.delete("/api/reminders/:id", isAuthenticated, async (req, res) => {
+    try {
+      const success = await storage.deleteFollowUpReminder(req.params.id);
+      if (!success) {
+        return res.status(404).json({ message: "Reminder not found" });
+      }
+      res.status(204).send();
+    } catch (error) {
+      res.status(500).json({ message: "Failed to delete reminder" });
+    }
+  });
+
+  // Client Preferences
+  app.get("/api/clients/:clientId/preferences", isAuthenticated, async (req, res) => {
+    try {
+      const preferences = await storage.getClientPreferences(req.params.clientId);
+      res.json(preferences || {});
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch client preferences" });
+    }
+  });
+
+  app.post("/api/clients/:clientId/preferences", isAuthenticated, async (req, res) => {
+    try {
+      const validatedData = insertClientPreferencesSchema.parse({
+        ...req.body,
+        clientId: req.params.clientId,
+      });
+      const preferences = await storage.upsertClientPreferences(validatedData);
+      res.json(preferences);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Invalid preferences data", errors: error.errors });
+      }
+      res.status(500).json({ message: "Failed to save preferences" });
+    }
+  });
+
+  // Client relationship data
+  app.get("/api/clients/:clientId/relationship-data", isAuthenticated, async (req, res) => {
+    try {
+      const clientData = await storage.getClientWithRelationshipData(req.params.clientId);
+      if (!clientData) {
+        return res.status(404).json({ message: "Client not found" });
+      }
+      res.json(clientData);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch client relationship data" });
     }
   });
 

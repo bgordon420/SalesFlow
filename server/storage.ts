@@ -9,6 +9,9 @@ import {
   projectConversations,
   projectTeamMembers,
   documents,
+  clientNotes,
+  followUpReminders,
+  clientPreferences,
 } from "@shared/schema";
 import type { 
   Client, 
@@ -29,7 +32,16 @@ import type {
   ProjectWithDetails,
   Document,
   InsertDocument,
-  DocumentWithDetails
+  DocumentWithDetails,
+  ClientNote,
+  InsertClientNote,
+  ClientNoteWithUser,
+  FollowUpReminder,
+  InsertFollowUpReminder,
+  FollowUpReminderWithDetails,
+  ClientPreferences,
+  InsertClientPreferences,
+  ClientWithRelationshipData
 } from "@shared/schema";
 
 export interface IStorage {
@@ -92,6 +104,24 @@ export interface IStorage {
     projectsByStatus: Record<string, number>;
     recentProjects: ProjectWithClient[];
   }>;
+
+  // Client relationship management
+  getClientNotes(clientId: string): Promise<ClientNoteWithUser[]>;
+  createClientNote(note: InsertClientNote): Promise<ClientNote>;
+  updateClientNote(id: string, note: Partial<InsertClientNote>): Promise<ClientNote | undefined>;
+  deleteClientNote(id: string): Promise<boolean>;
+
+  getFollowUpReminders(userId?: string): Promise<FollowUpReminderWithDetails[]>;
+  getUpcomingReminders(userId?: string, days?: number): Promise<FollowUpReminderWithDetails[]>;
+  createFollowUpReminder(reminder: InsertFollowUpReminder): Promise<FollowUpReminder>;
+  updateFollowUpReminder(id: string, reminder: Partial<InsertFollowUpReminder>): Promise<FollowUpReminder | undefined>;
+  completeFollowUpReminder(id: string, completedBy: string): Promise<FollowUpReminder | undefined>;
+  deleteFollowUpReminder(id: string): Promise<boolean>;
+
+  getClientPreferences(clientId: string): Promise<ClientPreferences | undefined>;
+  upsertClientPreferences(preferences: InsertClientPreferences): Promise<ClientPreferences>;
+  
+  getClientWithRelationshipData(clientId: string): Promise<ClientWithRelationshipData | undefined>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -623,6 +653,238 @@ export class DatabaseStorage implements IStorage {
       projectsByStatus,
       recentProjects
     };
+  }
+
+  // Client relationship management methods
+  async getClientNotes(clientId: string): Promise<ClientNoteWithUser[]> {
+    try {
+      const notes = await db
+        .select()
+        .from(clientNotes)
+        .innerJoin(users, eq(clientNotes.userId, users.id))
+        .where(eq(clientNotes.clientId, clientId))
+        .orderBy(desc(clientNotes.createdAt));
+      
+      return notes.map(row => ({
+        ...row.client_notes,
+        user: row.users
+      }));
+    } catch (error) {
+      console.error("Error getting client notes:", error);
+      return [];
+    }
+  }
+
+  async createClientNote(note: InsertClientNote): Promise<ClientNote> {
+    const [newNote] = await db
+      .insert(clientNotes)
+      .values(note)
+      .returning();
+    return newNote;
+  }
+
+  async updateClientNote(id: string, note: Partial<InsertClientNote>): Promise<ClientNote | undefined> {
+    try {
+      const [updatedNote] = await db
+        .update(clientNotes)
+        .set({
+          ...note,
+          updatedAt: new Date(),
+        })
+        .where(eq(clientNotes.id, id))
+        .returning();
+      return updatedNote;
+    } catch (error) {
+      console.error("Error updating client note:", error);
+      return undefined;
+    }
+  }
+
+  async deleteClientNote(id: string): Promise<boolean> {
+    try {
+      const result = await db
+        .delete(clientNotes)
+        .where(eq(clientNotes.id, id))
+        .returning();
+      return result.length > 0;
+    } catch (error) {
+      console.error("Error deleting client note:", error);
+      return false;
+    }
+  }
+
+  async getFollowUpReminders(userId?: string): Promise<FollowUpReminderWithDetails[]> {
+    try {
+      const baseQuery = db
+        .select()
+        .from(followUpReminders)
+        .innerJoin(clients, eq(followUpReminders.clientId, clients.id))
+        .leftJoin(projects, eq(followUpReminders.projectId, projects.id))
+        .innerJoin(users, eq(followUpReminders.userId, users.id))
+        .orderBy(desc(followUpReminders.dueDate));
+
+      const reminders = userId 
+        ? await baseQuery.where(eq(followUpReminders.userId, userId))
+        : await baseQuery;
+      
+      return reminders.map(row => ({
+        ...row.follow_up_reminders,
+        client: row.clients,
+        project: row.projects || undefined,
+        user: row.users,
+        completedByUser: undefined
+      }));
+    } catch (error) {
+      console.error("Error getting follow-up reminders:", error);
+      return [];
+    }
+  }
+
+  async getUpcomingReminders(userId?: string, days: number = 7): Promise<FollowUpReminderWithDetails[]> {
+    try {
+      const upcomingDate = new Date();
+      upcomingDate.setDate(upcomingDate.getDate() + days);
+
+      const baseQuery = db
+        .select()
+        .from(followUpReminders)
+        .innerJoin(clients, eq(followUpReminders.clientId, clients.id))
+        .leftJoin(projects, eq(followUpReminders.projectId, projects.id))
+        .innerJoin(users, eq(followUpReminders.userId, users.id))
+        .where(
+          and(
+            eq(followUpReminders.isCompleted, false),
+            sql`${followUpReminders.dueDate} <= ${upcomingDate}`,
+            userId ? eq(followUpReminders.userId, userId) : sql`1=1`
+          )
+        )
+        .orderBy(followUpReminders.dueDate);
+
+      const reminders = await baseQuery;
+      
+      return reminders.map(row => ({
+        ...row.follow_up_reminders,
+        client: row.clients,
+        project: row.projects || undefined,
+        user: row.users,
+        completedByUser: undefined
+      }));
+    } catch (error) {
+      console.error("Error getting upcoming reminders:", error);
+      return [];
+    }
+  }
+
+  async createFollowUpReminder(reminder: InsertFollowUpReminder): Promise<FollowUpReminder> {
+    const [newReminder] = await db
+      .insert(followUpReminders)
+      .values(reminder)
+      .returning();
+    return newReminder;
+  }
+
+  async updateFollowUpReminder(id: string, reminder: Partial<InsertFollowUpReminder>): Promise<FollowUpReminder | undefined> {
+    try {
+      const [updatedReminder] = await db
+        .update(followUpReminders)
+        .set({
+          ...reminder,
+          updatedAt: new Date(),
+        })
+        .where(eq(followUpReminders.id, id))
+        .returning();
+      return updatedReminder;
+    } catch (error) {
+      console.error("Error updating follow-up reminder:", error);
+      return undefined;
+    }
+  }
+
+  async completeFollowUpReminder(id: string, completedBy: string): Promise<FollowUpReminder | undefined> {
+    try {
+      const [completedReminder] = await db
+        .update(followUpReminders)
+        .set({
+          isCompleted: true,
+          completedAt: new Date(),
+          completedBy: completedBy,
+          updatedAt: new Date(),
+        })
+        .where(eq(followUpReminders.id, id))
+        .returning();
+      return completedReminder;
+    } catch (error) {
+      console.error("Error completing follow-up reminder:", error);
+      return undefined;
+    }
+  }
+
+  async deleteFollowUpReminder(id: string): Promise<boolean> {
+    try {
+      const result = await db
+        .delete(followUpReminders)
+        .where(eq(followUpReminders.id, id))
+        .returning();
+      return result.length > 0;
+    } catch (error) {
+      console.error("Error deleting follow-up reminder:", error);
+      return false;
+    }
+  }
+
+  async getClientPreferences(clientId: string): Promise<ClientPreferences | undefined> {
+    try {
+      const [preferences] = await db
+        .select()
+        .from(clientPreferences)
+        .where(eq(clientPreferences.clientId, clientId));
+      return preferences;
+    } catch (error) {
+      console.error("Error getting client preferences:", error);
+      return undefined;
+    }
+  }
+
+  async upsertClientPreferences(preferences: InsertClientPreferences): Promise<ClientPreferences> {
+    const [newPreferences] = await db
+      .insert(clientPreferences)
+      .values(preferences)
+      .onConflictDoUpdate({
+        target: clientPreferences.clientId,
+        set: {
+          ...preferences,
+          updatedAt: new Date(),
+        },
+      })
+      .returning();
+    return newPreferences;
+  }
+
+  async getClientWithRelationshipData(clientId: string): Promise<ClientWithRelationshipData | undefined> {
+    try {
+      // Get client basic info
+      const client = await this.getClient(clientId);
+      if (!client) return undefined;
+
+      // Get related data in parallel
+      const [notes, allReminders, preferences] = await Promise.all([
+        this.getClientNotes(clientId),
+        this.getFollowUpReminders(),
+        this.getClientPreferences(clientId)
+      ]);
+
+      const reminders = allReminders.filter(r => r.clientId === clientId);
+
+      return {
+        ...client,
+        notes,
+        reminders,
+        preferences
+      };
+    } catch (error) {
+      console.error("Error getting client with relationship data:", error);
+      return undefined;
+    }
   }
 }
 

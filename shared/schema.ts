@@ -108,11 +108,65 @@ export const projectTeamMembers = pgTable("project_team_members", {
   addedAt: timestamp("added_at").defaultNow().notNull()
 });
 
+// Client notes for detailed relationship tracking
+export const clientNotes = pgTable("client_notes", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  clientId: varchar("client_id").notNull().references(() => clients.id),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  title: text("title").notNull(),
+  content: text("content").notNull(),
+  category: text("category").notNull().default("general"), // 'general', 'meeting', 'phone_call', 'personal', 'business'
+  isImportant: boolean("is_important").notNull().default(false),
+  tags: text("tags").array().default([]),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+// Follow-up reminders for client relationship management
+export const followUpReminders = pgTable("follow_up_reminders", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  clientId: varchar("client_id").notNull().references(() => clients.id),
+  projectId: varchar("project_id").references(() => projects.id),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  title: text("title").notNull(),
+  description: text("description"),
+  dueDate: timestamp("due_date").notNull(),
+  priority: text("priority").notNull().default("medium"), // 'low', 'medium', 'high', 'urgent'
+  type: text("type").notNull().default("general"), // 'general', 'proposal_follow_up', 'check_in', 'meeting_schedule', 'quote_reminder'
+  isCompleted: boolean("is_completed").notNull().default(false),
+  completedAt: timestamp("completed_at"),
+  completedBy: varchar("completed_by").references(() => users.id),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+// Client preferences for personalized relationship management
+export const clientPreferences = pgTable("client_preferences", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  clientId: varchar("client_id").notNull().references(() => clients.id),
+  preferredContactMethod: text("preferred_contact_method").default("email"), // 'email', 'phone', 'text', 'in_person'
+  bestContactTime: text("best_contact_time"), // 'morning', 'afternoon', 'evening', 'specific_time'
+  specificContactTime: text("specific_contact_time"), // e.g., "2:00 PM - 4:00 PM"
+  communicationFrequency: text("communication_frequency").default("weekly"), // 'daily', 'weekly', 'biweekly', 'monthly', 'as_needed'
+  decisionMakingStyle: text("decision_making_style"), // 'quick', 'analytical', 'collaborative', 'cautious'
+  projectPreferences: jsonb("project_preferences").default({}), // flexible JSON for various preferences
+  personalNotes: text("personal_notes"), // family info, hobbies, interests, etc.
+  businessNotes: text("business_notes"), // company culture, processes, key stakeholders
+  importantDates: jsonb("important_dates").default([]), // birthdays, company anniversaries, etc.
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
 // Relations
 export const usersRelations = relations(users, ({ many }) => ({
   projectConversations: many(projectConversations),
   projectTeamMembers: many(projectTeamMembers),
   documents: many(documents),
+  clientNotes: many(clientNotes),
+  followUpReminders: many(followUpReminders),
+  completedReminders: many(followUpReminders, {
+    relationName: "completedBy"
+  }),
 }));
 
 export const projectsRelations = relations(projects, ({ one, many }) => ({
@@ -126,10 +180,16 @@ export const projectsRelations = relations(projects, ({ one, many }) => ({
   documents: many(documents),
 }));
 
-export const clientsRelations = relations(clients, ({ many }) => ({
+export const clientsRelations = relations(clients, ({ many, one }) => ({
   projects: many(projects),
   communications: many(communications),
   documents: many(documents),
+  notes: many(clientNotes),
+  reminders: many(followUpReminders),
+  preferences: one(clientPreferences, {
+    fields: [clients.id],
+    references: [clientPreferences.clientId],
+  }),
 }));
 
 export const communicationsRelations = relations(communications, ({ one }) => ({
@@ -180,6 +240,45 @@ export const documentsRelations = relations(documents, ({ one }) => ({
   }),
 }));
 
+// New relations for client relationship features
+export const clientNotesRelations = relations(clientNotes, ({ one }) => ({
+  client: one(clients, {
+    fields: [clientNotes.clientId],
+    references: [clients.id],
+  }),
+  user: one(users, {
+    fields: [clientNotes.userId],
+    references: [users.id],
+  }),
+}));
+
+export const followUpRemindersRelations = relations(followUpReminders, ({ one }) => ({
+  client: one(clients, {
+    fields: [followUpReminders.clientId],
+    references: [clients.id],
+  }),
+  project: one(projects, {
+    fields: [followUpReminders.projectId],
+    references: [projects.id],
+  }),
+  user: one(users, {
+    fields: [followUpReminders.userId],
+    references: [users.id],
+  }),
+  completedByUser: one(users, {
+    fields: [followUpReminders.completedBy],
+    references: [users.id],
+    relationName: "completedBy"
+  }),
+}));
+
+export const clientPreferencesRelations = relations(clientPreferences, ({ one }) => ({
+  client: one(clients, {
+    fields: [clientPreferences.clientId],
+    references: [clients.id],
+  }),
+}));
+
 // Zod schemas
 export const insertClientSchema = createInsertSchema(clients).omit({
   id: true,
@@ -218,6 +317,26 @@ export const insertDocumentSchema = createInsertSchema(documents).omit({
   updatedAt: true,
 });
 
+export const insertClientNoteSchema = createInsertSchema(clientNotes).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertFollowUpReminderSchema = createInsertSchema(followUpReminders).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+  completedAt: true,
+  completedBy: true,
+});
+
+export const insertClientPreferencesSchema = createInsertSchema(clientPreferences).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 // Types
 export type User = typeof users.$inferSelect;
 export type UpsertUser = typeof users.$inferInsert;
@@ -234,6 +353,12 @@ export type ProjectTeamMember = typeof projectTeamMembers.$inferSelect;
 export type InsertProjectTeamMember = z.infer<typeof insertProjectTeamMemberSchema>;
 export type Document = typeof documents.$inferSelect;
 export type InsertDocument = z.infer<typeof insertDocumentSchema>;
+export type ClientNote = typeof clientNotes.$inferSelect;
+export type InsertClientNote = z.infer<typeof insertClientNoteSchema>;
+export type FollowUpReminder = typeof followUpReminders.$inferSelect;
+export type InsertFollowUpReminder = z.infer<typeof insertFollowUpReminderSchema>;
+export type ClientPreferences = typeof clientPreferences.$inferSelect;
+export type InsertClientPreferences = z.infer<typeof insertClientPreferencesSchema>;
 
 // Extended types for joined queries
 export type ProjectWithClient = Project & {
@@ -259,4 +384,22 @@ export type DocumentWithDetails = Document & {
   client?: Client;
   project?: Project;
   uploadedByUser: User;
+};
+
+// Extended types for client relationship features
+export type ClientNoteWithUser = ClientNote & {
+  user: User;
+};
+
+export type FollowUpReminderWithDetails = FollowUpReminder & {
+  client: Client;
+  project?: Project;
+  user: User;
+  completedByUser?: User;
+};
+
+export type ClientWithRelationshipData = Client & {
+  notes: ClientNoteWithUser[];
+  reminders: FollowUpReminderWithDetails[];
+  preferences?: ClientPreferences;
 };
