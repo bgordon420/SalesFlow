@@ -161,7 +161,7 @@ export function DocumentUploadForm({ open, onOpenChange }: DocumentUploadFormPro
               <div className="border-2 border-dashed border-gray-200 rounded-lg p-6 text-center">
                 <ObjectUploader
                   maxNumberOfFiles={1}
-                  maxFileSize={50 * 1024 * 1024} // 50MB
+                  maxFileSize={200 * 1024 * 1024} // 200MB
                   onComplete={handleUploadComplete}
                   buttonClassName="w-full"
                 >
@@ -171,7 +171,7 @@ export function DocumentUploadForm({ open, onOpenChange }: DocumentUploadFormPro
                   </div>
                 </ObjectUploader>
                 <p className="text-sm text-muted-foreground mt-2">
-                  Max file size: 50MB
+                  Max file size: 200MB
                 </p>
               </div>
             ) : (
