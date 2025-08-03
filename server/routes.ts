@@ -211,8 +211,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       res.json(documents);
     } catch (error) {
+      console.error("Error fetching documents:", error);
       res.status(500).json({ message: "Failed to fetch documents" });
     }
+  });
+
+  // Serve uploaded files
+  app.get("/objects/uploads/:filename", (req, res) => {
+    const filename = req.params.filename;
+    // For now, return a placeholder response since we're using mock storage
+    // In production, this would serve the actual file from object storage
+    res.status(404).json({ message: "File not found - mock storage active" });
   });
 
   app.post("/api/documents", isAuthenticated, async (req, res) => {

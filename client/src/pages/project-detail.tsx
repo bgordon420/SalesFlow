@@ -4,7 +4,7 @@ import { MobileHeader } from "@/components/mobile/MobileHeader";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, Building2, Calendar, DollarSign, User, FileText, Camera, Video } from "lucide-react";
+import { ArrowLeft, Building2, Calendar, DollarSign, User, FileText, Camera, Video, Download, Eye } from "lucide-react";
 import { ProjectConversations } from "@/components/project-conversations";
 import { ProjectTeam } from "@/components/project-team";
 import { format } from "date-fns";
@@ -193,10 +193,35 @@ export default function ProjectDetail({ params }: ProjectDetailProps) {
                           </span>
                         </div>
                       </div>
-                      <div className="text-right">
+                      <div className="flex items-center gap-2">
                         <p className="text-sm text-gray-500">
                           {(doc.fileSize / 1024 / 1024).toFixed(1)} MB
                         </p>
+                        <div className="flex gap-1">
+                          {(doc.category === 'photo' || doc.fileType?.startsWith('image/')) && (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => window.open(doc.filePath, '_blank')}
+                              className="h-8 w-8 p-0"
+                            >
+                              <Eye className="h-4 w-4" />
+                            </Button>
+                          )}
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => {
+                              const link = document.createElement('a');
+                              link.href = doc.filePath;
+                              link.download = doc.fileName || doc.name;
+                              link.click();
+                            }}
+                            className="h-8 w-8 p-0"
+                          >
+                            <Download className="h-4 w-4" />
+                          </Button>
+                        </div>
                       </div>
                     </div>
                   ))}

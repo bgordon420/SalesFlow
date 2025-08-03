@@ -10,7 +10,9 @@ import {
   Download,
   Trash2,
   Filter,
-  X
+  X,
+  Eye,
+  Image
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -252,12 +254,34 @@ export default function Documents() {
                     </div>
                   </div>
                   <div className="flex gap-1">
+                    {(document.category === 'photo' || document.fileType?.startsWith('image/')) && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => {
+                          if (document.filePath) {
+                            window.open(document.filePath, '_blank');
+                          } else {
+                            toast({
+                              title: "Error",
+                              description: "Document file path not available",
+                              variant: "destructive",
+                            });
+                          }
+                        }}
+                      >
+                        <Eye className="h-4 w-4" />
+                      </Button>
+                    )}
                     <Button
                       variant="ghost"
                       size="sm"
                       onClick={() => {
                         if (document.filePath) {
-                          window.open(document.filePath, '_blank');
+                          const link = document.createElement('a');
+                          link.href = document.filePath;
+                          link.download = document.fileName || document.name;
+                          link.click();
                         } else {
                           toast({
                             title: "Error",
