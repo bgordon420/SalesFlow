@@ -390,17 +390,6 @@ export default function ProjectDetail({ params }: ProjectDetailProps) {
                         
                         {/* Action Buttons */}
                         <div className="flex gap-2">
-                          {(doc.category === 'photo' || doc.fileType?.startsWith('image/')) && (
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() => window.open(doc.filePath, '_blank')}
-                              className="flex-1"
-                            >
-                              <Eye className="h-4 w-4 mr-2" />
-                              View
-                            </Button>
-                          )}
                           <Button
                             size="sm"
                             variant="outline"
@@ -410,7 +399,7 @@ export default function ProjectDetail({ params }: ProjectDetailProps) {
                               link.download = doc.fileName || doc.name;
                               link.click();
                             }}
-                            className="flex-1"
+                            className="w-full"
                           >
                             <Download className="h-4 w-4 mr-2" />
                             Download
