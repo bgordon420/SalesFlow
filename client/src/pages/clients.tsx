@@ -7,7 +7,8 @@ import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Plus, Search, Users, Edit, Trash2, Phone, Mail, MapPin } from "lucide-react";
+import { Plus, Search, Users, Edit, Trash2, Phone, Mail, MapPin, Eye, MessageSquare } from "lucide-react";
+import { Link } from "wouter";
 import ClientForm from "@/components/client-form";
 import { Client } from "@shared/schema";
 import { apiRequest } from "@/lib/queryClient";
@@ -242,6 +243,14 @@ export default function Clients() {
                         </TableCell>
                         <TableCell className="text-right">
                           <div className="flex justify-end space-x-2">
+                            <Link href={`/client/${client.id}`}>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                              >
+                                <Eye className="h-4 w-4" />
+                              </Button>
+                            </Link>
                             <Button
                               variant="outline"
                               size="sm"

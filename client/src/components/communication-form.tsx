@@ -13,23 +13,24 @@ import { useToast } from "@/hooks/use-toast";
 
 interface CommunicationFormProps {
   onSuccess: () => void;
+  defaultClientId?: string;
 }
 
-export default function CommunicationForm({ onSuccess }: CommunicationFormProps) {
+export default function CommunicationForm({ onSuccess, defaultClientId }: CommunicationFormProps) {
   const { toast } = useToast();
   
-  const { data: clients } = useQuery({
+  const { data: clients = [] } = useQuery<Client[]>({
     queryKey: ["/api/clients"],
   });
 
-  const { data: projects } = useQuery({
+  const { data: projects = [] } = useQuery<ProjectWithClient[]>({
     queryKey: ["/api/projects"],
   });
 
   const form = useForm({
     resolver: zodResolver(insertCommunicationSchema),
     defaultValues: {
-      clientId: "",
+      clientId: defaultClientId || "",
       projectId: "none",
       type: "note",
       subject: "",
@@ -38,7 +39,7 @@ export default function CommunicationForm({ onSuccess }: CommunicationFormProps)
   });
 
   const selectedClientId = form.watch("clientId");
-  const clientProjects = (projects || []).filter((project: ProjectWithClient) => 
+  const clientProjects = projects.filter((project: ProjectWithClient) => 
     project.clientId === selectedClientId
   );
 
@@ -84,14 +85,14 @@ export default function CommunicationForm({ onSuccess }: CommunicationFormProps)
                 <Select onValueChange={(value) => {
                   field.onChange(value);
                   form.setValue("projectId", "none"); // Reset project when client changes
-                }}>
+                }} value={field.value}>
                   <FormControl>
                     <SelectTrigger>
                       <SelectValue placeholder="Select client" />
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
-                    {(clients || []).map((client: Client) => (
+                    {clients.map((client: Client) => (
                       <SelectItem key={client.id} value={client.id}>
                         {client.name}
                       </SelectItem>
