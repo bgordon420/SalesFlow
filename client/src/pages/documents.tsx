@@ -116,11 +116,11 @@ export default function Documents() {
   const filteredDocuments = documents;
 
   return (
-    <div className="space-y-6">
-      <div className="flex justify-between items-center">
-        <h1 className="text-3xl font-bold">Documents</h1>
+    <div className="space-y-4 md:space-y-6 p-4 md:p-6">
+      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
+        <h1 className="text-2xl md:text-3xl font-bold">Documents</h1>
         
-        <Button onClick={() => setIsUploadOpen(true)}>
+        <Button onClick={() => setIsUploadOpen(true)} className="w-full sm:w-auto">
           <Upload className="h-4 w-4 mr-2" />
           Upload Document
         </Button>
