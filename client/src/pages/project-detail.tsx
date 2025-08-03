@@ -167,45 +167,79 @@ export default function ProjectDetail({ params }: ProjectDetailProps) {
                   <p className="text-sm text-gray-400">Files uploaded from Field Tools will appear here</p>
                 </div>
               ) : (
-                <div className="space-y-3">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                   {projectDocuments.map((doc) => (
-                    <div key={doc.id} className="flex items-center gap-3 p-3 border rounded-lg">
-                      <div className="flex-shrink-0">
-                        {doc.category === 'photo' ? (
-                          <Camera className="h-5 w-5 text-blue-500" />
-                        ) : doc.category === 'video' ? (
-                          <Video className="h-5 w-5 text-purple-500" />
-                        ) : (
-                          <FileText className="h-5 w-5 text-gray-500" />
-                        )}
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="font-medium text-gray-900 truncate">{doc.name}</p>
-                        {doc.description && (
-                          <p className="text-sm text-gray-500 truncate">{doc.description}</p>
-                        )}
-                        <div className="flex items-center gap-2 mt-1">
-                          <Badge variant="secondary" className="text-xs">
-                            {doc.category}
-                          </Badge>
-                          <span className="text-xs text-gray-400">
-                            {format(new Date(doc.createdAt), 'MMM dd, yyyy')}
-                          </span>
+                    <div key={doc.id} className="border rounded-lg bg-white overflow-hidden shadow-sm hover:shadow-md transition-shadow">
+                      {/* Image Preview */}
+                      {(doc.category === 'photo' || doc.fileType?.startsWith('image/')) && (
+                        <div className="aspect-video bg-gray-100 relative overflow-hidden">
+                          <img 
+                            src={doc.filePath} 
+                            alt={doc.name}
+                            className="w-full h-full object-cover cursor-pointer hover:scale-105 transition-transform"
+                            onClick={() => window.open(doc.filePath, '_blank')}
+                            onError={(e) => {
+                              const target = e.target as HTMLImageElement;
+                              target.style.display = 'none';
+                              const parent = target.parentElement;
+                              if (parent) {
+                                parent.innerHTML = `
+                                  <div class="w-full h-full flex items-center justify-center bg-gray-200">
+                                    <svg class="h-8 w-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                    </svg>
+                                  </div>
+                                `;
+                              }
+                            }}
+                          />
+                          <div className="absolute top-2 right-2">
+                            <Badge variant="secondary" className="text-xs bg-white/90">
+                              {doc.category}
+                            </Badge>
+                          </div>
                         </div>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <p className="text-sm text-gray-500">
-                          {(doc.fileSize / 1024 / 1024).toFixed(1)} MB
-                        </p>
-                        <div className="flex gap-1">
+                      )}
+                      
+                      {/* Non-image file placeholder */}
+                      {!(doc.category === 'photo' || doc.fileType?.startsWith('image/')) && (
+                        <div className="aspect-video bg-gray-100 flex items-center justify-center relative">
+                          {doc.category === 'video' ? (
+                            <Video className="h-12 w-12 text-purple-500" />
+                          ) : (
+                            <FileText className="h-12 w-12 text-gray-500" />
+                          )}
+                          <div className="absolute top-2 right-2">
+                            <Badge variant="secondary" className="text-xs">
+                              {doc.category}
+                            </Badge>
+                          </div>
+                        </div>
+                      )}
+                      
+                      {/* File Information */}
+                      <div className="p-4">
+                        <h4 className="font-medium text-gray-900 truncate mb-1">{doc.name}</h4>
+                        {doc.description && (
+                          <p className="text-sm text-gray-500 mb-2 line-clamp-2">{doc.description}</p>
+                        )}
+                        
+                        <div className="flex items-center justify-between text-xs text-gray-400 mb-3">
+                          <span>{format(new Date(doc.createdAt), 'MMM dd, yyyy')}</span>
+                          <span>{(doc.fileSize / 1024 / 1024).toFixed(1)} MB</span>
+                        </div>
+                        
+                        {/* Action Buttons */}
+                        <div className="flex gap-2">
                           {(doc.category === 'photo' || doc.fileType?.startsWith('image/')) && (
                             <Button
                               size="sm"
                               variant="outline"
                               onClick={() => window.open(doc.filePath, '_blank')}
-                              className="h-8 w-8 p-0"
+                              className="flex-1"
                             >
-                              <Eye className="h-4 w-4" />
+                              <Eye className="h-4 w-4 mr-2" />
+                              View
                             </Button>
                           )}
                           <Button
@@ -217,9 +251,10 @@ export default function ProjectDetail({ params }: ProjectDetailProps) {
                               link.download = doc.fileName || doc.name;
                               link.click();
                             }}
-                            className="h-8 w-8 p-0"
+                            className="flex-1"
                           >
-                            <Download className="h-4 w-4" />
+                            <Download className="h-4 w-4 mr-2" />
+                            Download
                           </Button>
                         </div>
                       </div>
