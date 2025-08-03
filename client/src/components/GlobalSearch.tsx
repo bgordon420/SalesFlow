@@ -7,6 +7,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Client, ProjectWithClient } from "@shared/schema";
 import { useLocation } from "wouter";
+import { getStatusColor, getStatusLabel } from "@/lib/statusUtils";
 
 interface SearchResult {
   id: string;
@@ -151,21 +152,6 @@ export function GlobalSearch({ placeholder = "Search clients and projects...", c
     }
   };
 
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case "lead":
-        return "bg-yellow-100 text-yellow-800";
-      case "proposal":
-        return "bg-blue-100 text-blue-800";
-      case "awarded":
-        return "bg-green-100 text-green-800";
-      case "complete":
-        return "bg-gray-100 text-gray-800";
-      default:
-        return "bg-gray-100 text-gray-800";
-    }
-  };
-
   return (
     <div ref={searchRef} className={`relative ${className}`}>
       <div className="relative">
@@ -234,7 +220,7 @@ export function GlobalSearch({ placeholder = "Search clients and projects...", c
                           )}
                           {result.status && (
                             <Badge variant="secondary" className={`text-xs ${getStatusColor(result.status)}`}>
-                              {result.status}
+                              {getStatusLabel(result.status)}
                             </Badge>
                           )}
                         </div>

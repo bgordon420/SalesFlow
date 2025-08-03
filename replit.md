@@ -17,6 +17,12 @@ Preferred communication style: Simple, everyday language.
 - Improved user workflow - no page navigation required for common tasks
 - All forms submit via API with automatic cache refresh on successful completion
 
+**Status Display Consistency Fix (August 2025)**
+- Created centralized status utilities in `/client/src/lib/statusUtils.ts` for consistent UI
+- Fixed project status badge display inconsistency across Dashboard and Projects pages
+- All status values now display as properly colored badges instead of plain text
+- Eliminated duplicate status functions that caused UI inconsistencies
+
 ## System Architecture
 
 ### Frontend Architecture
