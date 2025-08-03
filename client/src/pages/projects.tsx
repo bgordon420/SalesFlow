@@ -109,16 +109,16 @@ export default function Projects() {
             </p>
           </div>
           <div className="mt-4 flex md:mt-0 md:ml-4">
+            <Button onClick={() => {
+              console.log('Button clicked, opening dialog');
+              setEditingProject(null);
+              setDialogOpen(true);
+            }}>
+              <Plus className="mr-2 h-4 w-4" />
+              Add Project
+            </Button>
+            
             <Dialog open={dialogOpen} onOpenChange={handleDialogClose}>
-              <DialogTrigger asChild>
-                <Button onClick={() => {
-                  setEditingProject(null);
-                  setDialogOpen(true);
-                }}>
-                  <Plus className="mr-2 h-4 w-4" />
-                  Add Project
-                </Button>
-              </DialogTrigger>
               <DialogContent className="sm:max-w-[600px]">
                 <DialogHeader>
                   <DialogTitle>{editingProject ? 'Edit Project' : 'Add New Project'}</DialogTitle>
