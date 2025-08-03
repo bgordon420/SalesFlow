@@ -21,7 +21,15 @@ export default function Projects() {
   const { toast } = useToast();
 
   const { data: projects = [], isLoading } = useQuery<ProjectWithClient[]>({
-    queryKey: ["/api/projects", { status: statusFilter }],
+    queryKey: ["/api/projects", statusFilter],
+    queryFn: () => {
+      const params = new URLSearchParams();
+      if (statusFilter && statusFilter !== "all") {
+        params.append("status", statusFilter);
+      }
+      const url = `/api/projects${params.toString() ? `?${params.toString()}` : ''}`;
+      return fetch(url).then(res => res.json());
+    },
   });
 
   const deleteProjectMutation = useMutation({
