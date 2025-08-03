@@ -1,6 +1,7 @@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -17,14 +18,14 @@ interface ProjectFormProps {
 }
 
 const projectFormSchema = insertProjectSchema.extend({
-  startDate: insertProjectSchema.shape.startDate.optional().transform(val => val ? new Date(val).toISOString().split('T')[0] : ''),
-  endDate: insertProjectSchema.shape.endDate.optional().transform(val => val ? new Date(val).toISOString().split('T')[0] : ''),
+  startDate: z.string().optional(),
+  endDate: z.string().optional(),
 });
 
 export default function ProjectForm({ project, onSuccess }: ProjectFormProps) {
   const { toast } = useToast();
   
-  const { data: clients } = useQuery({
+  const { data: clients = [] } = useQuery<Client[]>({
     queryKey: ["/api/clients"],
   });
 
@@ -43,11 +44,11 @@ export default function ProjectForm({ project, onSuccess }: ProjectFormProps) {
 
   const createMutation = useMutation({
     mutationFn: async (data: any) => {
-      // Convert date strings back to Date objects for the API
+      // Convert empty date strings to null and valid dates to Date objects
       const submitData = {
         ...data,
-        startDate: data.startDate ? new Date(data.startDate) : null,
-        endDate: data.endDate ? new Date(data.endDate) : null,
+        startDate: data.startDate && data.startDate.trim() ? new Date(data.startDate) : null,
+        endDate: data.endDate && data.endDate.trim() ? new Date(data.endDate) : null,
       };
 
       if (project) {
@@ -109,7 +110,7 @@ export default function ProjectForm({ project, onSuccess }: ProjectFormProps) {
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
-                    {clients?.map((client: Client) => (
+                    {clients.map((client: Client) => (
                       <SelectItem key={client.id} value={client.id}>
                         {client.name}
                       </SelectItem>
