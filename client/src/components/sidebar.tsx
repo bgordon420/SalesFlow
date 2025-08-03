@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { HardHat, BarChart3, Users, Briefcase, MessageSquare, FileText, FileBarChart } from "lucide-react";
+import { HardHat, BarChart3, Users, Briefcase, MessageSquare, FileText, FileBarChart, Hammer } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,7 @@ const navigation = [
   { name: "Projects", href: "/projects", icon: Briefcase },
   { name: "Communications", href: "/communications", icon: MessageSquare },
   { name: "Documents", href: "/documents", icon: FileText },
+  { name: "Field Tools", href: "/field-tools", icon: Hammer },
   { name: "Reports", href: "/reports", icon: FileBarChart },
 ];
 

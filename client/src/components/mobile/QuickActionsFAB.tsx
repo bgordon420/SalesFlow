@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Plus, Phone, MessageSquare, Camera, MapPin, Mic, X } from "lucide-react";
+import { Plus, Phone, MessageSquare, Camera, MapPin, Mic, X, Hammer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { Link } from "wouter";
@@ -44,7 +44,7 @@ const quickActions: QuickAction[] = [
       // Will implement camera functionality
       console.log("Camera feature coming soon");
     },
-    color: "bg-orange-500 hover:bg-orange-600",
+    color: "bg-teal-500 hover:bg-teal-600",
   },
   {
     id: "location-check",
@@ -65,6 +65,13 @@ const quickActions: QuickAction[] = [
       console.log("Voice recording coming soon");
     },
     color: "bg-indigo-500 hover:bg-indigo-600",
+  },
+  {
+    id: "field-tools",
+    label: "Field Tools",
+    icon: Hammer,
+    href: "/field-tools",
+    color: "bg-orange-500 hover:bg-orange-600",
   },
 ];
 

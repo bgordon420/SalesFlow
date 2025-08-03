@@ -19,6 +19,7 @@ import Reports from "@/pages/reports";
 import Documents from "@/pages/documents";
 import ProjectDetail from "@/pages/project-detail";
 import ClientDetail from "@/pages/client-detail";
+import FieldTools from "@/pages/field-tools";
 import Sidebar from "@/components/sidebar";
 
 function Router() {
@@ -61,6 +62,9 @@ function Router() {
             <Route path="/communications" component={Communications} />
             <Route path="/documents" component={Documents} />
             <Route path="/reports" component={Reports} />
+            <Route path="/field-tools" component={FieldTools} />
+            <Route path="/field-tools/:clientId" component={FieldTools} />
+            <Route path="/field-tools/:clientId/:projectId" component={FieldTools} />
             <Route component={NotFound} />
           </Switch>
         </main>

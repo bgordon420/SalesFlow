@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Menu, Bell, Search, User, Settings } from "lucide-react";
+import { Menu, Bell, Search, User, Settings, ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -11,6 +11,8 @@ interface MobileHeaderProps {
   title: string;
   onMenuClick?: () => void;
   showSearch?: boolean;
+  showBack?: boolean;
+  onBackClick?: () => void;
   onSearchChange?: (value: string) => void;
   searchValue?: string;
   searchPlaceholder?: string;
@@ -20,6 +22,8 @@ export function MobileHeader({
   title, 
   onMenuClick, 
   showSearch = false,
+  showBack = false,
+  onBackClick,
   onSearchChange,
   searchValue,
   searchPlaceholder = "Search..."
@@ -35,15 +39,26 @@ export function MobileHeader({
       {/* Main header */}
       <div className="flex items-center justify-between px-4 py-3">
         <div className="flex items-center gap-3 flex-1 min-w-0">
-          {/* Menu button */}
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={onMenuClick}
-            className="p-2"
-          >
-            <Menu className="h-5 w-5" />
-          </Button>
+          {/* Back or Menu button */}
+          {showBack ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={onBackClick || (() => window.history.back())}
+              className="p-2"
+            >
+              <ArrowLeft className="h-5 w-5" />
+            </Button>
+          ) : (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={onMenuClick}
+              className="p-2"
+            >
+              <Menu className="h-5 w-5" />
+            </Button>
+          )}
 
           {/* Title */}
           <h1 className="text-lg font-semibold text-gray-900 truncate">
