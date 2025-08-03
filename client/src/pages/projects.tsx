@@ -56,11 +56,23 @@ export default function Projects() {
 
   const updateStatusMutation = useMutation({
     mutationFn: async ({ id, status }: { id: string; status: string }) => {
-      await apiRequest("PATCH", `/api/projects/${id}`, { status });
+      return await apiRequest("PATCH", `/api/projects/${id}`, { status });
     },
-    onSuccess: () => {
+    onSuccess: (data, variables) => {
+      // Invalidate and refetch projects data
       queryClient.invalidateQueries({ queryKey: ["/api/projects"] });
       queryClient.invalidateQueries({ queryKey: ["/api/dashboard/metrics"] });
+      
+      // Optionally update the cache directly for immediate UI update
+      queryClient.setQueryData(["/api/projects", statusFilter], (oldData: ProjectWithClient[] | undefined) => {
+        if (!oldData) return oldData;
+        return oldData.map(project => 
+          project.id === variables.id 
+            ? { ...project, status: variables.status }
+            : project
+        );
+      });
+      
       toast({
         title: "Success",
         description: "Project status updated successfully",
@@ -246,7 +258,7 @@ export default function Projects() {
                   </TableHeader>
                   <TableBody>
                     {filteredProjects.map((project: ProjectWithClient) => (
-                      <TableRow key={project.id}>
+                      <TableRow key={`${project.id}-${project.status}`}>
                         <TableCell className="font-medium">{project.name}</TableCell>
                         <TableCell>{project.client.name}</TableCell>
                         <TableCell>
@@ -255,36 +267,48 @@ export default function Projects() {
                             onValueChange={(newStatus) => handleStatusChange(project.id, newStatus)}
                             disabled={updateStatusMutation.isPending}
                           >
-                            <SelectTrigger className="w-auto min-w-[160px]">
-                              <Badge className={getStatusColor(project.status)}>
-                                {getStatusLabel(project.status)}
-                              </Badge>
+                            <SelectTrigger className="w-auto min-w-[160px] border-none shadow-none p-0 h-auto">
+                              <SelectValue asChild>
+                                <Badge className={getStatusColor(project.status)}>
+                                  {getStatusLabel(project.status)}
+                                </Badge>
+                              </SelectValue>
                             </SelectTrigger>
                             <SelectContent>
                               <SelectItem value="budgeting">
-                                <Badge className={getStatusColor('budgeting')}>
-                                  Budgeting
-                                </Badge>
+                                <div className="flex items-center">
+                                  <Badge className={getStatusColor('budgeting')}>
+                                    Budgeting
+                                  </Badge>
+                                </div>
                               </SelectItem>
                               <SelectItem value="bid_for_award">
-                                <Badge className={getStatusColor('bid_for_award')}>
-                                  Bid for Award
-                                </Badge>
+                                <div className="flex items-center">
+                                  <Badge className={getStatusColor('bid_for_award')}>
+                                    Bid for Award
+                                  </Badge>
+                                </div>
                               </SelectItem>
                               <SelectItem value="bid_awaiting_response">
-                                <Badge className={getStatusColor('bid_awaiting_response')}>
-                                  Bid Awaiting Response
-                                </Badge>
+                                <div className="flex items-center">
+                                  <Badge className={getStatusColor('bid_awaiting_response')}>
+                                    Bid Awaiting Response
+                                  </Badge>
+                                </div>
                               </SelectItem>
                               <SelectItem value="lost_bid">
-                                <Badge className={getStatusColor('lost_bid')}>
-                                  Lost Bid
-                                </Badge>
+                                <div className="flex items-center">
+                                  <Badge className={getStatusColor('lost_bid')}>
+                                    Lost Bid
+                                  </Badge>
+                                </div>
                               </SelectItem>
                               <SelectItem value="awarded">
-                                <Badge className={getStatusColor('awarded')}>
-                                  Awarded
-                                </Badge>
+                                <div className="flex items-center">
+                                  <Badge className={getStatusColor('awarded')}>
+                                    Awarded
+                                  </Badge>
+                                </div>
                               </SelectItem>
                             </SelectContent>
                           </Select>
