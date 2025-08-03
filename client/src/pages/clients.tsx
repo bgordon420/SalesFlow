@@ -16,7 +16,7 @@ import { useToast } from "@/hooks/use-toast";
 
 export default function Clients() {
   const [searchQuery, setSearchQuery] = useState("");
-  const [categoryFilter, setCategoryFilter] = useState("");
+  const [categoryFilter, setCategoryFilter] = useState("all");
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingClient, setEditingClient] = useState<Client | null>(null);
   const { toast } = useToast();
@@ -78,16 +78,16 @@ export default function Clients() {
     setEditingClient(null);
   };
 
-  const filteredClients = clients?.filter((client: Client) => {
+  const filteredClients = (clients || []).filter((client: Client) => {
     const matchesSearch = !searchQuery || 
       client.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       client.contactPerson?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       client.email?.toLowerCase().includes(searchQuery.toLowerCase());
     
-    const matchesCategory = !categoryFilter || client.category === categoryFilter;
+    const matchesCategory = !categoryFilter || categoryFilter === "all" || client.category === categoryFilter;
     
     return matchesSearch && matchesCategory;
-  }) || [];
+  });
 
   return (
     <div className="py-6">
@@ -147,7 +147,7 @@ export default function Clients() {
                   <SelectValue placeholder="All Categories" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">All Categories</SelectItem>
+                  <SelectItem value="all">All Categories</SelectItem>
                   <SelectItem value="general_contractor">General Contractors</SelectItem>
                   <SelectItem value="property_manager">Property Managers</SelectItem>
                   <SelectItem value="end_user">End Users</SelectItem>
@@ -155,7 +155,7 @@ export default function Clients() {
               </Select>
               <Button variant="outline" onClick={() => {
                 setSearchQuery("");
-                setCategoryFilter("");
+                setCategoryFilter("all");
               }}>
                 Clear Filters
               </Button>
@@ -176,7 +176,7 @@ export default function Clients() {
               <div className="text-center py-8">Loading clients...</div>
             ) : filteredClients.length === 0 ? (
               <div className="text-center py-8 text-gray-500">
-                {clients?.length === 0 ? "No clients found. Add your first client to get started." : "No clients match your search criteria."}
+                {(clients || []).length === 0 ? "No clients found. Add your first client to get started." : "No clients match your search criteria."}
               </div>
             ) : (
               <div className="overflow-x-auto">

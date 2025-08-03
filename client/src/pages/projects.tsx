@@ -14,7 +14,7 @@ import { queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 
 export default function Projects() {
-  const [statusFilter, setStatusFilter] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingProject, setEditingProject] = useState<ProjectWithClient | null>(null);
   const { toast } = useToast();
@@ -90,9 +90,9 @@ export default function Projects() {
     setEditingProject(null);
   };
 
-  const filteredProjects = projects?.filter((project: ProjectWithClient) => {
-    return !statusFilter || project.status === statusFilter;
-  }) || [];
+  const filteredProjects = (projects || []).filter((project: ProjectWithClient) => {
+    return !statusFilter || statusFilter === "all" || project.status === statusFilter;
+  });
 
   return (
     <div className="py-6">
@@ -140,14 +140,14 @@ export default function Projects() {
                   <SelectValue placeholder="All Statuses" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">All Statuses</SelectItem>
+                  <SelectItem value="all">All Statuses</SelectItem>
                   <SelectItem value="lead">Lead</SelectItem>
                   <SelectItem value="proposal">Proposal</SelectItem>
                   <SelectItem value="awarded">Awarded</SelectItem>
                   <SelectItem value="complete">Complete</SelectItem>
                 </SelectContent>
               </Select>
-              <Button variant="outline" onClick={() => setStatusFilter("")}>
+              <Button variant="outline" onClick={() => setStatusFilter("all")}>
                 Clear Filters
               </Button>
             </div>
@@ -167,7 +167,7 @@ export default function Projects() {
               <div className="text-center py-8">Loading projects...</div>
             ) : filteredProjects.length === 0 ? (
               <div className="text-center py-8 text-gray-500">
-                {projects?.length === 0 ? "No projects found. Add your first project to get started." : "No projects match your filter criteria."}
+                {(projects || []).length === 0 ? "No projects found. Add your first project to get started." : "No projects match your filter criteria."}
               </div>
             ) : (
               <div className="overflow-x-auto">

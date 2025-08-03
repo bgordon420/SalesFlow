@@ -30,7 +30,7 @@ export default function CommunicationForm({ onSuccess }: CommunicationFormProps)
     resolver: zodResolver(insertCommunicationSchema),
     defaultValues: {
       clientId: "",
-      projectId: "",
+      projectId: "none",
       type: "note",
       subject: "",
       content: "",
@@ -38,15 +38,15 @@ export default function CommunicationForm({ onSuccess }: CommunicationFormProps)
   });
 
   const selectedClientId = form.watch("clientId");
-  const clientProjects = projects?.filter((project: ProjectWithClient) => 
+  const clientProjects = (projects || []).filter((project: ProjectWithClient) => 
     project.clientId === selectedClientId
-  ) || [];
+  );
 
   const createMutation = useMutation({
     mutationFn: async (data: any) => {
       const submitData = {
         ...data,
-        projectId: data.projectId || null,
+        projectId: data.projectId === "none" ? null : data.projectId,
       };
       return apiRequest("POST", "/api/communications", submitData);
     },
@@ -83,7 +83,7 @@ export default function CommunicationForm({ onSuccess }: CommunicationFormProps)
                 <FormLabel>Client *</FormLabel>
                 <Select onValueChange={(value) => {
                   field.onChange(value);
-                  form.setValue("projectId", ""); // Reset project when client changes
+                  form.setValue("projectId", "none"); // Reset project when client changes
                 }}>
                   <FormControl>
                     <SelectTrigger>
@@ -91,7 +91,7 @@ export default function CommunicationForm({ onSuccess }: CommunicationFormProps)
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
-                    {clients?.map((client: Client) => (
+                    {(clients || []).map((client: Client) => (
                       <SelectItem key={client.id} value={client.id}>
                         {client.name}
                       </SelectItem>
@@ -116,7 +116,7 @@ export default function CommunicationForm({ onSuccess }: CommunicationFormProps)
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
-                    <SelectItem value="">No specific project</SelectItem>
+                    <SelectItem value="none">No specific project</SelectItem>
                     {clientProjects.map((project: ProjectWithClient) => (
                       <SelectItem key={project.id} value={project.id}>
                         {project.name}

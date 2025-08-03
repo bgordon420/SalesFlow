@@ -50,6 +50,128 @@ export class MemStorage implements IStorage {
     this.clients = new Map();
     this.projects = new Map();
     this.communications = new Map();
+    
+    // Add sample data for demonstration
+    this.initializeSampleData();
+  }
+
+  private initializeSampleData() {
+    // Sample clients
+    const client1: Client = {
+      id: "1",
+      name: "Premier Construction Group",
+      category: "general_contractor",
+      email: "contact@premierconst.com",
+      phone: "(555) 123-4567",
+      address: "123 Construction Ave, Business City, ST 12345",
+      contactPerson: "Mike Johnson",
+      notes: "Large commercial contractor, specializes in office buildings",
+      createdAt: new Date("2024-01-15")
+    };
+
+    const client2: Client = {
+      id: "2", 
+      name: "Metro Property Management",
+      category: "property_manager",
+      email: "info@metroprop.com",
+      phone: "(555) 987-6543",
+      address: "456 Property Lane, Metro City, ST 67890",
+      contactPerson: "Sarah Williams",
+      notes: "Manages 50+ commercial properties, regular maintenance needs",
+      createdAt: new Date("2024-01-20")
+    };
+
+    const client3: Client = {
+      id: "3",
+      name: "ABC Manufacturing Inc",
+      category: "end_user",
+      email: "facilities@abcmfg.com", 
+      phone: "(555) 456-7890",
+      address: "789 Industrial Blvd, Factory Town, ST 13579",
+      contactPerson: "David Brown",
+      notes: "Manufacturing facility, needs durable industrial flooring",
+      createdAt: new Date("2024-02-01")
+    };
+
+    this.clients.set("1", client1);
+    this.clients.set("2", client2);
+    this.clients.set("3", client3);
+
+    // Sample projects
+    const project1: Project = {
+      id: "1",
+      name: "Downtown Office Complex - Lobby Renovation",
+      clientId: "1",
+      status: "awarded",
+      estimatedValue: "125000",
+      description: "Complete lobby flooring renovation with luxury vinyl tile and carpet inlays",
+      startDate: new Date("2024-03-15"),
+      endDate: new Date("2024-04-30"),
+      createdAt: new Date("2024-02-01")
+    };
+
+    const project2: Project = {
+      id: "2",
+      name: "Retail Space Flooring - Building A",
+      clientId: "2",
+      status: "proposal",
+      estimatedValue: "85000",
+      description: "Commercial flooring for 3 retail units including polished concrete and epoxy coating",
+      startDate: new Date("2024-04-01"),
+      endDate: new Date("2024-05-15"),
+      createdAt: new Date("2024-02-10")
+    };
+
+    const project3: Project = {
+      id: "3",
+      name: "Factory Floor Resurfacing",
+      clientId: "3", 
+      status: "lead",
+      estimatedValue: "180000",
+      description: "Heavy-duty industrial flooring for manufacturing area, chemical resistant coating",
+      startDate: null,
+      endDate: null,
+      createdAt: new Date("2024-02-15")
+    };
+
+    this.projects.set("1", project1);
+    this.projects.set("2", project2);
+    this.projects.set("3", project3);
+
+    // Sample communications
+    const comm1: Communication = {
+      id: "1",
+      clientId: "1",
+      projectId: "1",
+      type: "meeting",
+      subject: "Project kickoff meeting",
+      content: "Met with Mike to discuss project timeline and material specifications. All permits approved.",
+      createdAt: new Date("2024-02-05")
+    };
+
+    const comm2: Communication = {
+      id: "2",
+      clientId: "2", 
+      projectId: "2",
+      type: "email",
+      subject: "Proposal submitted",
+      content: "Sent detailed proposal with material samples. Sarah requested pricing for upgraded options.",
+      createdAt: new Date("2024-02-12")
+    };
+
+    const comm3: Communication = {
+      id: "3",
+      clientId: "3",
+      projectId: null,
+      type: "call",
+      subject: "Initial consultation call",
+      content: "Discussed factory requirements and scheduled site visit for next week. David interested in anti-slip coating options.",
+      createdAt: new Date("2024-02-18")
+    };
+
+    this.communications.set("1", comm1);
+    this.communications.set("2", comm2);
+    this.communications.set("3", comm3);
   }
 
   // Client operations
