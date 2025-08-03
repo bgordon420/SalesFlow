@@ -47,11 +47,9 @@ export function ProjectMediaUpload({ onComplete }: ProjectMediaUploadProps) {
       description: string; 
     }) => {
       const uploadPromises = files.map(async (uploadFile) => {
-        // Get upload URL and filename
+        // Get upload URL from object storage
         const response = await apiRequest("POST", "/api/objects/upload");
-        const { uploadURL, fileName } = response;
-        
-        console.log("Upload response:", response);
+        const { uploadURL } = response;
         
         // Upload file to object storage
         const uploadResponse = await fetch(uploadURL, {
@@ -63,12 +61,9 @@ export function ProjectMediaUpload({ onComplete }: ProjectMediaUploadProps) {
           throw new Error(`Failed to upload ${uploadFile.file.name}`);
         }
 
-        // Save document record
+        // Save document record with object storage path
         const category = uploadFile.type === 'photo' ? 'photo' : 
                         uploadFile.type === 'video' ? 'video' : 'other';
-        
-        // Use the generated filename if available, otherwise use original filename
-        const actualFileName = fileName || uploadFile.file.name;
         
         return await apiRequest("POST", "/api/documents", {
           name: uploadFile.file.name,
@@ -77,7 +72,7 @@ export function ProjectMediaUpload({ onComplete }: ProjectMediaUploadProps) {
           fileType: uploadFile.file.type,
           fileSize: uploadFile.file.size,
           fileName: uploadFile.file.name,
-          filePath: `/objects/uploads/${actualFileName}`,
+          filePath: uploadURL, // Store the actual upload URL
           projectId,
           isPublic: false,
           tags: ['field-upload', uploadFile.type]

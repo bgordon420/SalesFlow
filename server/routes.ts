@@ -184,11 +184,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Object storage routes for file uploads  
   app.post("/api/objects/upload", isAuthenticated, async (req, res) => {
     try {
-      // Generate a unique filename for the upload
-      const fileName = `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
-      const uploadURL = `https://storage.googleapis.com/mock-bucket/uploads/${fileName}`;
-      console.log("Generated upload URL:", uploadURL, "fileName:", fileName);
-      res.json({ uploadURL, fileName });
+      const { ObjectStorageService } = await import("./objectStorage");
+      const objectStorageService = new ObjectStorageService();
+      const uploadURL = await objectStorageService.getObjectEntityUploadURL();
+      res.json({ uploadURL });
     } catch (error) {
       console.error("Error generating upload URL:", error);
       res.status(500).json({ message: "Failed to generate upload URL" });
@@ -216,30 +215,67 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Serve uploaded files
-  app.get("/objects/uploads/:filename", (req, res) => {
-    const filename = req.params.filename;
-    // For now, return a placeholder response since we're using mock storage
-    // In production, this would serve the actual file from object storage
-    res.status(404).json({ message: "File not found - mock storage active" });
+  // Serve uploaded files from object storage
+  app.get("/objects/*", isAuthenticated, async (req, res) => {
+    try {
+      const { ObjectStorageService, ObjectNotFoundError } = await import("./objectStorage");
+      const { ObjectPermission } = await import("./objectAcl");
+      
+      const userId = req.user?.claims?.sub;
+      const objectStorageService = new ObjectStorageService();
+      
+      const objectFile = await objectStorageService.getObjectEntityFile(req.path);
+      const canAccess = await objectStorageService.canAccessObjectEntity({
+        objectFile,
+        userId: userId,
+        requestedPermission: ObjectPermission.READ,
+      });
+      
+      if (!canAccess) {
+        return res.sendStatus(401);
+      }
+      
+      objectStorageService.downloadObject(objectFile, res);
+    } catch (error) {
+      console.error("Error accessing object:", error);
+      const { ObjectNotFoundError } = await import("./objectStorage");
+      if (error instanceof ObjectNotFoundError) {
+        return res.sendStatus(404);
+      }
+      return res.sendStatus(500);
+    }
   });
 
   app.post("/api/documents", isAuthenticated, async (req, res) => {
     try {
       const userId = req.user?.claims?.sub;
-      console.log("Creating document with userId:", userId);
-      console.log("Request body:", req.body);
       
       if (!userId) {
         return res.status(401).json({ message: "User not authenticated" });
       }
       
+      // Normalize the file path for object storage and set ACL
+      let normalizedPath = req.body.filePath;
+      if (req.body.filePath && req.body.filePath.startsWith('https://storage.googleapis.com/')) {
+        const { ObjectStorageService } = await import("./objectStorage");
+        const objectStorageService = new ObjectStorageService();
+        
+        // Normalize the path and set ACL policy
+        normalizedPath = await objectStorageService.trySetObjectEntityAclPolicy(
+          req.body.filePath,
+          {
+            owner: userId,
+            visibility: req.body.isPublic ? "public" : "private",
+          }
+        );
+      }
+      
       const validatedData = {
         ...req.body,
-        uploadedBy: userId, // Set the current user as uploader
+        filePath: normalizedPath,
+        uploadedBy: userId,
       };
       
-      console.log("Validated data:", validatedData);
       const document = await storage.createDocument(validatedData);
       res.status(201).json(document);
     } catch (error) {
