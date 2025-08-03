@@ -89,6 +89,8 @@ export default function Projects() {
   const handleDialogClose = () => {
     setDialogOpen(false);
     setEditingProject(null);
+    // Force refresh of projects list
+    queryClient.invalidateQueries({ queryKey: ["/api/projects"] });
   };
 
   const filteredProjects = projects.filter((project: ProjectWithClient) => {
@@ -110,7 +112,6 @@ export default function Projects() {
           </div>
           <div className="mt-4 flex md:mt-0 md:ml-4">
             <Button onClick={() => {
-              console.log('Button clicked, opening dialog');
               setEditingProject(null);
               setDialogOpen(true);
             }}>
