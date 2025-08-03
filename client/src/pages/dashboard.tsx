@@ -17,6 +17,7 @@ import { format } from "date-fns";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { apiRequest } from "@/lib/queryClient";
+import { getStatusColor, getStatusLabel } from "@/lib/statusUtils";
 
 interface DashboardMetrics {
   totalClients: number;
@@ -136,20 +137,7 @@ export default function Dashboard() {
     }).format(value);
   };
 
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case 'lead':
-        return 'bg-blue-100 text-blue-800';
-      case 'proposal':
-        return 'bg-yellow-100 text-yellow-800';
-      case 'awarded':
-        return 'bg-green-100 text-green-800';
-      case 'complete':
-        return 'bg-gray-100 text-gray-800';
-      default:
-        return 'bg-gray-100 text-gray-800';
-    }
-  };
+
 
   const getPriorityColor = (priority: string) => {
     switch (priority) {
@@ -336,7 +324,7 @@ export default function Dashboard() {
                           </div>
                           <div className="flex flex-col items-end">
                             <Badge className={getStatusColor(project.status)}>
-                              {project.status.charAt(0).toUpperCase() + project.status.slice(1)}
+                              {getStatusLabel(project.status)}
                             </Badge>
                             <span className="text-sm text-gray-500 mt-1">
                               {project.estimatedValue ? formatCurrency(parseFloat(project.estimatedValue)) : 'TBD'}

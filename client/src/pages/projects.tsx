@@ -14,6 +14,7 @@ import { ProjectWithClient } from "@shared/schema";
 import { apiRequest } from "@/lib/queryClient";
 import { queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { getStatusColor, getStatusLabel, getAllStatuses } from "@/lib/statusUtils";
 
 export default function Projects() {
   const [statusFilter, setStatusFilter] = useState("all");
@@ -100,51 +101,7 @@ export default function Projects() {
     },
   });
 
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case 'lead':
-        return 'bg-blue-100 text-blue-800';
-      case 'proposal':
-        return 'bg-yellow-100 text-yellow-800';
-      case 'budgeting':
-        return 'bg-purple-100 text-purple-800';
-      case 'bid_for_award':
-        return 'bg-blue-100 text-blue-800';
-      case 'bid_awaiting_response':
-        return 'bg-yellow-100 text-yellow-800';
-      case 'lost_bid':
-        return 'bg-red-100 text-red-800';
-      case 'awarded':
-        return 'bg-green-100 text-green-800';
-      case 'complete':
-        return 'bg-gray-100 text-gray-800';
-      default:
-        return 'bg-gray-100 text-gray-800';
-    }
-  };
 
-  const getStatusLabel = (status: string) => {
-    switch (status) {
-      case 'lead':
-        return 'Lead';
-      case 'proposal':
-        return 'Proposal';
-      case 'budgeting':
-        return 'Budgeting';
-      case 'bid_for_award':
-        return 'Bid for Award';
-      case 'bid_awaiting_response':
-        return 'Bid Awaiting Response';
-      case 'lost_bid':
-        return 'Lost Bid';
-      case 'awarded':
-        return 'Awarded';
-      case 'complete':
-        return 'Complete';
-      default:
-        return status.charAt(0).toUpperCase() + status.slice(1);
-    }
-  };
 
   const formatCurrency = (value: string | null) => {
     if (!value) return 'TBD';
@@ -237,14 +194,11 @@ export default function Projects() {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">All Statuses</SelectItem>
-                  <SelectItem value="lead">Lead</SelectItem>
-                  <SelectItem value="proposal">Proposal</SelectItem>
-                  <SelectItem value="budgeting">Budgeting</SelectItem>
-                  <SelectItem value="bid_for_award">Bid for Award</SelectItem>
-                  <SelectItem value="bid_awaiting_response">Bid Awaiting Response</SelectItem>
-                  <SelectItem value="lost_bid">Lost Bid</SelectItem>
-                  <SelectItem value="awarded">Awarded</SelectItem>
-                  <SelectItem value="complete">Complete</SelectItem>
+                  {getAllStatuses().map(status => (
+                    <SelectItem key={status} value={status}>
+                      {getStatusLabel(status)}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
               <Button variant="outline" onClick={() => setStatusFilter("all")}>
@@ -301,46 +255,13 @@ export default function Projects() {
                               </Badge>
                             </SelectTrigger>
                             <SelectContent>
-                              <SelectItem value="lead">
-                                <Badge className={getStatusColor('lead')}>
-                                  Lead
-                                </Badge>
-                              </SelectItem>
-                              <SelectItem value="proposal">
-                                <Badge className={getStatusColor('proposal')}>
-                                  Proposal
-                                </Badge>
-                              </SelectItem>
-                              <SelectItem value="budgeting">
-                                <Badge className={getStatusColor('budgeting')}>
-                                  Budgeting
-                                </Badge>
-                              </SelectItem>
-                              <SelectItem value="bid_for_award">
-                                <Badge className={getStatusColor('bid_for_award')}>
-                                  Bid for Award
-                                </Badge>
-                              </SelectItem>
-                              <SelectItem value="bid_awaiting_response">
-                                <Badge className={getStatusColor('bid_awaiting_response')}>
-                                  Bid Awaiting Response
-                                </Badge>
-                              </SelectItem>
-                              <SelectItem value="lost_bid">
-                                <Badge className={getStatusColor('lost_bid')}>
-                                  Lost Bid
-                                </Badge>
-                              </SelectItem>
-                              <SelectItem value="awarded">
-                                <Badge className={getStatusColor('awarded')}>
-                                  Awarded
-                                </Badge>
-                              </SelectItem>
-                              <SelectItem value="complete">
-                                <Badge className={getStatusColor('complete')}>
-                                  Complete
-                                </Badge>
-                              </SelectItem>
+                              {getAllStatuses().map(status => (
+                                <SelectItem key={status} value={status}>
+                                  <Badge className={getStatusColor(status)}>
+                                    {getStatusLabel(status)}
+                                  </Badge>
+                                </SelectItem>
+                              ))}
                             </SelectContent>
                           </Select>
                         </TableCell>
