@@ -25,6 +25,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { DocumentUploadForm } from "@/components/DocumentUploadForm";
+import { MobileHeader } from "@/components/mobile/MobileHeader";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import type { DocumentWithDetails, Client, Project } from "@shared/schema";
@@ -117,6 +118,7 @@ export default function Documents() {
 
   return (
     <div className="space-y-4 md:space-y-6 p-4 md:p-6">
+      <MobileHeader title="Documents" showBack={true} />
       <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
         <h1 className="text-2xl md:text-3xl font-bold">Documents</h1>
         

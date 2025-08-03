@@ -44,7 +44,13 @@ export function MobileHeader({
             <Button
               variant="ghost"
               size="sm"
-              onClick={onBackClick || (() => window.history.back())}
+              onClick={onBackClick || (() => {
+                if (window.history.length > 1) {
+                  window.history.back();
+                } else {
+                  window.location.href = '/';
+                }
+              })}
               className="p-2"
             >
               <ArrowLeft className="h-5 w-5" />
