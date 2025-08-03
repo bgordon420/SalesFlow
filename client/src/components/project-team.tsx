@@ -9,6 +9,7 @@ import { Users, Plus, X, UserPlus } from "lucide-react";
 import { format } from "date-fns";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { ProjectTeamMember, User } from "@shared/schema";
 
 interface ProjectTeamProps {
   projectId: string;
@@ -19,16 +20,13 @@ export function ProjectTeam({ projectId }: ProjectTeamProps) {
   const [showAddForm, setShowAddForm] = useState(false);
   const { toast } = useToast();
 
-  const { data: teamMembers = [], isLoading } = useQuery({
+  const { data: teamMembers = [], isLoading } = useQuery<(ProjectTeamMember & { user: User })[]>({
     queryKey: ['/api/projects', projectId, 'team'],
   });
 
   const addMemberMutation = useMutation({
     mutationFn: async (email: string) => {
-      return apiRequest(`/api/projects/${projectId}/team`, {
-        method: 'POST',
-        body: JSON.stringify({ userEmail: email })
-      });
+      return apiRequest("POST", `/api/projects/${projectId}/team`, { userEmail: email });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/projects', projectId, 'team'] });
@@ -50,9 +48,7 @@ export function ProjectTeam({ projectId }: ProjectTeamProps) {
 
   const removeMemberMutation = useMutation({
     mutationFn: async (userId: string) => {
-      return apiRequest(`/api/projects/${projectId}/team/${userId}`, {
-        method: 'DELETE'
-      });
+      return apiRequest("DELETE", `/api/projects/${projectId}/team/${userId}`);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/projects', projectId, 'team'] });

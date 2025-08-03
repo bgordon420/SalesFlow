@@ -9,6 +9,7 @@ import { MessageSquare, Send } from "lucide-react";
 import { format } from "date-fns";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { ProjectConversationWithUser } from "@shared/schema";
 
 interface ProjectConversationsProps {
   projectId: string;
@@ -18,16 +19,13 @@ export function ProjectConversations({ projectId }: ProjectConversationsProps) {
   const [newMessage, setNewMessage] = useState("");
   const { toast } = useToast();
 
-  const { data: conversations = [], isLoading } = useQuery({
+  const { data: conversations = [], isLoading } = useQuery<ProjectConversationWithUser[]>({
     queryKey: ['/api/projects', projectId, 'conversations'],
   });
 
   const addMessageMutation = useMutation({
     mutationFn: async (message: string) => {
-      return apiRequest(`/api/projects/${projectId}/conversations`, {
-        method: 'POST',
-        body: JSON.stringify({ message })
-      });
+      return apiRequest("POST", `/api/projects/${projectId}/conversations`, { message });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/projects', projectId, 'conversations'] });

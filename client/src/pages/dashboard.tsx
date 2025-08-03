@@ -4,9 +4,20 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Users, Briefcase, DollarSign, Trophy, Download, Plus, UserPlus, Building, MessageSquare, BarChart3 } from "lucide-react";
 import { Link } from "wouter";
+import { ProjectWithClient } from "@shared/schema";
+
+interface DashboardMetrics {
+  totalClients: number;
+  activeProjects: number;
+  pipelineValue: number;
+  winRate: number;
+  clientsByCategory: Record<string, number>;
+  projectsByStatus: Record<string, number>;
+  recentProjects: ProjectWithClient[];
+}
 
 export default function Dashboard() {
-  const { data: metrics, isLoading } = useQuery({
+  const { data: metrics, isLoading } = useQuery<DashboardMetrics>({
     queryKey: ["/api/dashboard/metrics"],
   });
 
@@ -194,7 +205,7 @@ export default function Dashboard() {
               <div className="flow-root">
                 <ul className="-my-5 divide-y divide-gray-200">
                   {metrics?.recentProjects?.length ? (
-                    metrics.recentProjects.map((project) => (
+                    metrics.recentProjects.map((project: ProjectWithClient) => (
                       <li key={project.id} className="py-4">
                         <div className="flex items-center space-x-4">
                           <div className="flex-shrink-0">
