@@ -2,12 +2,15 @@ import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { BarChart3, Download, TrendingUp, Users, Briefcase, DollarSign, Gift } from "lucide-react";
 import { CommunicationWithClient } from "@shared/schema";
+import { useState } from "react";
 
 export default function Reports() {
+  const [selectedReport, setSelectedReport] = useState("overview");
+  
   const { data: metrics, isLoading } = useQuery({
     queryKey: ["/api/dashboard/metrics"],
   });
@@ -131,14 +134,26 @@ export default function Reports() {
           </div>
         </div>
 
-        <Tabs defaultValue="overview" className="mt-8">
-          <TabsList className="grid w-full grid-cols-3">
-            <TabsTrigger value="overview">Overview</TabsTrigger>
-            <TabsTrigger value="gifting">Gift ROI Analysis</TabsTrigger>
-            <TabsTrigger value="projects">Project Analytics</TabsTrigger>
-          </TabsList>
+        <div className="mt-8">
+          {/* Report Type Selection */}
+          <div className="mb-6">
+            <label htmlFor="report-type" className="block text-sm font-medium text-gray-700 mb-2">
+              Select Report Type
+            </label>
+            <Select value={selectedReport} onValueChange={setSelectedReport}>
+              <SelectTrigger className="w-full max-w-xs">
+                <SelectValue placeholder="Choose a report type" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="overview">📊 Business Overview</SelectItem>
+                <SelectItem value="gifting">🎁 Gift ROI Analysis</SelectItem>
+                <SelectItem value="projects">📋 Project Analytics</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
 
-          <TabsContent value="overview" className="space-y-8">
+          {selectedReport === "overview" && (
+            <div className="space-y-8">
             {/* Key Metrics Overview */}
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
               <Card>
@@ -150,7 +165,7 @@ export default function Reports() {
                     <div className="ml-5 w-0 flex-1">
                       <dl>
                         <dt className="text-sm font-medium text-gray-500 truncate">Total Clients</dt>
-                        <dd className="text-2xl font-bold text-gray-900">{metrics?.totalClients || 0}</dd>
+                        <dd className="text-2xl font-bold text-gray-900">{(metrics as any)?.totalClients || 0}</dd>
                       </dl>
                     </div>
                   </div>
@@ -166,7 +181,7 @@ export default function Reports() {
                 <div className="ml-5 w-0 flex-1">
                   <dl>
                     <dt className="text-sm font-medium text-gray-500 truncate">Active Projects</dt>
-                    <dd className="text-2xl font-bold text-gray-900">{metrics?.activeProjects || 0}</dd>
+                    <dd className="text-2xl font-bold text-gray-900">{(metrics as any)?.activeProjects || 0}</dd>
                   </dl>
                 </div>
               </div>
@@ -183,7 +198,7 @@ export default function Reports() {
                   <dl>
                     <dt className="text-sm font-medium text-gray-500 truncate">Pipeline Value</dt>
                     <dd className="text-2xl font-bold text-gray-900">
-                      {formatCurrency(metrics?.pipelineValue || 0)}
+                      {formatCurrency((metrics as any)?.pipelineValue || 0)}
                     </dd>
                   </dl>
                 </div>
@@ -200,7 +215,7 @@ export default function Reports() {
                 <div className="ml-5 w-0 flex-1">
                   <dl>
                     <dt className="text-sm font-medium text-gray-500 truncate">Win Rate</dt>
-                    <dd className="text-2xl font-bold text-gray-900">{metrics?.winRate || 0}%</dd>
+                    <dd className="text-2xl font-bold text-gray-900">{(metrics as any)?.winRate || 0}%</dd>
                   </dl>
                 </div>
               </div>
@@ -219,8 +234,8 @@ export default function Reports() {
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
-                {Object.entries(metrics?.clientsByCategory || {}).map(([category, count]) => {
-                  const percentage = metrics?.totalClients ? Math.round((count / metrics.totalClients) * 100) : 0;
+                {Object.entries((metrics as any)?.clientsByCategory || {}).map(([category, count]) => {
+                  const percentage = (metrics as any)?.totalClients ? Math.round(((count as number) / (metrics as any).totalClients) * 100) : 0;
                   
                   return (
                     <div key={category} className="flex items-center justify-between">
@@ -234,7 +249,7 @@ export default function Reports() {
                         </span>
                       </div>
                       <div className="flex items-center space-x-4">
-                        <span className="text-sm text-gray-500">{count} clients</span>
+                        <span className="text-sm text-gray-500">{count as number} clients</span>
                         <div className="w-32 bg-gray-200 rounded-full h-2">
                           <div 
                             className={`h-2 rounded-full ${
@@ -265,9 +280,9 @@ export default function Reports() {
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
-                {Object.entries(metrics?.projectsByStatus || {}).map(([status, count]) => {
-                  const totalProjects = Object.values(metrics?.projectsByStatus || {}).reduce((sum: number, val: any) => sum + val, 0);
-                  const percentage = totalProjects > 0 ? Math.round((count / totalProjects) * 100) : 0;
+                {Object.entries((metrics as any)?.projectsByStatus || {}).map(([status, count]) => {
+                  const totalProjects = Object.values((metrics as any)?.projectsByStatus || {}).reduce((sum: number, val: any) => sum + val, 0);
+                  const percentage = totalProjects > 0 ? Math.round(((count as number) / totalProjects) * 100) : 0;
                   
                   return (
                     <div key={status} className="flex items-center justify-between">
@@ -277,7 +292,7 @@ export default function Reports() {
                         </Badge>
                       </div>
                       <div className="flex items-center space-x-4">
-                        <span className="text-sm text-gray-500">{count} projects</span>
+                        <span className="text-sm text-gray-500">{count as number} projects</span>
                         <div className="w-32 bg-gray-200 rounded-full h-2">
                           <div 
                             className="h-2 rounded-full bg-primary" 
@@ -305,7 +320,7 @@ export default function Reports() {
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                   <div className="text-center">
                     <div className="text-3xl font-bold text-primary">
-                      {metrics?.totalClients || 0}
+                      {(metrics as any)?.totalClients || 0}
                     </div>
                     <div className="text-sm text-gray-500 mt-1">Total Clients</div>
                     <div className="text-xs text-gray-400 mt-1">Active client relationships</div>
@@ -313,7 +328,7 @@ export default function Reports() {
                   
                   <div className="text-center">
                     <div className="text-3xl font-bold text-green-600">
-                      {formatCurrency(metrics?.pipelineValue || 0)}
+                      {formatCurrency((metrics as any)?.pipelineValue || 0)}
                     </div>
                     <div className="text-sm text-gray-500 mt-1">Total Pipeline Value</div>
                     <div className="text-xs text-gray-400 mt-1">Estimated project revenue</div>
@@ -321,7 +336,7 @@ export default function Reports() {
                   
                   <div className="text-center">
                     <div className="text-3xl font-bold text-purple-600">
-                      {metrics?.winRate || 0}%
+                      {(metrics as any)?.winRate || 0}%
                     </div>
                     <div className="text-sm text-gray-500 mt-1">Win Rate</div>
                     <div className="text-xs text-gray-400 mt-1">Successful project conversion</div>
@@ -329,9 +344,11 @@ export default function Reports() {
                 </div>
               </CardContent>
             </Card>
-          </TabsContent>
+            </div>
+          )}
 
-          <TabsContent value="gifting" className="space-y-8">
+          {selectedReport === "gifting" && (
+            <div className="space-y-8">
             {/* Gift ROI Overview */}
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
               <Card>
@@ -800,14 +817,17 @@ export default function Reports() {
                 )}
               </CardContent>
             </Card>
-          </TabsContent>
-
-          <TabsContent value="projects" className="space-y-8">
-            <div className="text-center py-8 text-gray-500">
-              Project analytics coming soon...
             </div>
-          </TabsContent>
-        </Tabs>
+          )}
+
+          {selectedReport === "projects" && (
+            <div className="space-y-8">
+              <div className="text-center py-8 text-gray-500">
+                Project analytics coming soon...
+              </div>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
