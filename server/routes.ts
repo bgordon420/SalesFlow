@@ -265,13 +265,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
           const objectStorageService = new ObjectStorageService();
           
           // Normalize the path and set ACL policy
-          normalizedPath = await objectStorageService.trySetObjectEntityAclPolicy(
-            req.body.filePath,
-            {
-              owner: userId,
-              visibility: req.body.isPublic ? "public" : "private",
-            }
-          );
+          normalizedPath = await objectStorageService.normalizeObjectEntityPath(req.body.filePath);
+          
+          // Set ACL policy separately for now
+          // TODO: Implement proper ACL setting when needed
           console.log("Normalized path:", normalizedPath);
         } catch (error) {
           console.error("Error setting ACL policy:", error);
