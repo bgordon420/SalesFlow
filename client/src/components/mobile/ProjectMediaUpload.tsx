@@ -49,7 +49,9 @@ export function ProjectMediaUpload({ onComplete }: ProjectMediaUploadProps) {
       const uploadPromises = files.map(async (uploadFile) => {
         // Get upload URL from object storage
         const response = await apiRequest("POST", "/api/objects/upload");
-        const { uploadURL } = response;
+        const uploadURL = response.uploadURL;
+        
+        console.log("Got upload URL:", uploadURL);
         
         // Upload file to object storage
         const uploadResponse = await fetch(uploadURL, {
@@ -64,6 +66,8 @@ export function ProjectMediaUpload({ onComplete }: ProjectMediaUploadProps) {
         // Save document record with object storage path
         const category = uploadFile.type === 'photo' ? 'photo' : 
                         uploadFile.type === 'video' ? 'video' : 'other';
+        
+        console.log("Saving document with upload URL:", uploadURL);
         
         return await apiRequest("POST", "/api/documents", {
           name: uploadFile.file.name,

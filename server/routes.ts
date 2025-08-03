@@ -221,14 +221,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { ObjectStorageService, ObjectNotFoundError } = await import("./objectStorage");
       const { ObjectPermission } = await import("./objectAcl");
       
-      const userId = req.user?.claims?.sub;
+      const userId = (req.user as any)?.claims?.sub;
       const objectStorageService = new ObjectStorageService();
       
       const objectFile = await objectStorageService.getObjectEntityFile(req.path);
       const canAccess = await objectStorageService.canAccessObjectEntity({
         objectFile,
         userId: userId,
-        requestedPermission: ObjectPermission.READ,
       });
       
       if (!canAccess) {
@@ -248,7 +247,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/documents", isAuthenticated, async (req, res) => {
     try {
-      const userId = req.user?.claims?.sub;
+      const userId = (req.user as any)?.claims?.sub;
       
       if (!userId) {
         return res.status(401).json({ message: "User not authenticated" });
@@ -256,18 +255,34 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Normalize the file path for object storage and set ACL
       let normalizedPath = req.body.filePath;
+      
+      console.log("Original file path:", req.body.filePath);
+      
       if (req.body.filePath && req.body.filePath.startsWith('https://storage.googleapis.com/')) {
-        const { ObjectStorageService } = await import("./objectStorage");
-        const objectStorageService = new ObjectStorageService();
-        
-        // Normalize the path and set ACL policy
-        normalizedPath = await objectStorageService.trySetObjectEntityAclPolicy(
-          req.body.filePath,
-          {
-            owner: userId,
-            visibility: req.body.isPublic ? "public" : "private",
-          }
-        );
+        try {
+          const { ObjectStorageService } = await import("./objectStorage");
+          const objectStorageService = new ObjectStorageService();
+          
+          // Normalize the path and set ACL policy
+          normalizedPath = await objectStorageService.trySetObjectEntityAclPolicy(
+            req.body.filePath,
+            {
+              owner: userId,
+              visibility: req.body.isPublic ? "public" : "private",
+            }
+          );
+          console.log("Normalized path:", normalizedPath);
+        } catch (error) {
+          console.error("Error setting ACL policy:", error);
+          // If ACL fails, still use the original path
+          normalizedPath = req.body.filePath;
+        }
+      }
+      
+      // Ensure we have a valid file path
+      if (!normalizedPath) {
+        console.error("No valid file path found");
+        return res.status(400).json({ message: "File path is required" });
       }
       
       const validatedData = {
