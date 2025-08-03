@@ -69,7 +69,8 @@ export function ProjectMediaUpload({ onComplete }: ProjectMediaUploadProps) {
         
         console.log("Saving document with upload URL:", uploadURL);
         
-        return await apiRequest("POST", "/api/documents", {
+        // Create the document with a placeholder path first, then update with actual URL
+        const documentData = {
           name: uploadFile.file.name,
           description: description || `${uploadFile.type} from field`,
           category,
@@ -80,7 +81,11 @@ export function ProjectMediaUpload({ onComplete }: ProjectMediaUploadProps) {
           projectId,
           isPublic: false,
           tags: ['field-upload', uploadFile.type]
-        });
+        };
+        
+        console.log("Document data being sent:", documentData);
+        
+        return await apiRequest("POST", "/api/documents", documentData);
       });
 
       return await Promise.all(uploadPromises);

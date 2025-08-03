@@ -256,6 +256,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Normalize the file path for object storage and set ACL
       let normalizedPath = req.body.filePath;
       
+      console.log("Full request body:", req.body);
       console.log("Original file path:", req.body.filePath);
       
       if (req.body.filePath && req.body.filePath.startsWith('https://storage.googleapis.com/')) {
