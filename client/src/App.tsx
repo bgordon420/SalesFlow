@@ -4,6 +4,10 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { useAuth } from "@/hooks/useAuth";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { QuickActionsFAB } from "@/components/mobile/QuickActionsFAB";
+import { MobileBottomNav } from "@/components/mobile/MobileBottomNav";
+import { OfflineIndicator } from "@/components/mobile/OfflineIndicator";
 import NotFound from "@/pages/not-found";
 import Landing from "@/pages/landing";
 import Home from "@/pages/home";
@@ -19,6 +23,7 @@ import Sidebar from "@/components/sidebar";
 
 function Router() {
   const { isAuthenticated, isLoading } = useAuth();
+  const isMobile = useIsMobile();
 
   if (isLoading) {
     return (
@@ -41,9 +46,9 @@ function Router() {
   }
 
   return (
-    <div className="flex h-screen bg-gray-50">
+    <div className="flex h-screen bg-gray-50 relative">
       <Sidebar />
-      <div className="md:pl-64 flex flex-col flex-1 min-w-0">
+      <div className={`${isMobile ? 'w-full' : 'md:pl-64'} flex flex-col flex-1 min-w-0 ${isMobile ? 'pb-16' : ''}`}>
         <main className="flex-1 relative overflow-y-auto focus:outline-none px-0">
           <Switch>
             <Route path="/" component={Home} />
@@ -60,6 +65,11 @@ function Router() {
           </Switch>
         </main>
       </div>
+
+      {/* Mobile-specific components */}
+      <OfflineIndicator />
+      <QuickActionsFAB />
+      <MobileBottomNav />
     </div>
   );
 }

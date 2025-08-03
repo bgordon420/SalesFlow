@@ -56,4 +56,65 @@
   body {
     @apply font-sans antialiased bg-background text-foreground;
   }
+
+  /* Mobile-first responsive improvements */
+  @media (max-width: 768px) {
+    .mobile-container {
+      @apply px-4 py-3;
+    }
+    
+    .mobile-card {
+      @apply rounded-lg shadow-sm border border-gray-200 bg-white;
+    }
+    
+    .mobile-spacing {
+      @apply space-y-3;
+    }
+    
+    /* Improved touch targets */
+    button, [role="button"], input, select, textarea {
+      @apply min-h-[44px];
+    }
+    
+    /* Better mobile form styling */
+    .mobile-form {
+      @apply space-y-4;
+    }
+    
+    .mobile-form input,
+    .mobile-form select,
+    .mobile-form textarea {
+      @apply text-base; /* Prevents zoom on iOS */
+    }
+  }
+
+  /* Safe area handling for modern phones */
+  .safe-area-top {
+    padding-top: env(safe-area-inset-top);
+  }
+  
+  .safe-area-bottom {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  
+  /* Swipe gesture styling */
+  .swipe-hint {
+    background: linear-gradient(90deg, 
+      transparent 0%, 
+      rgba(0,0,0,0.1) 50%, 
+      transparent 100%
+    );
+    animation: swipe-hint 2s infinite;
+  }
+  
+  @keyframes swipe-hint {
+    0%, 100% { opacity: 0; }
+    50% { opacity: 1; }
+  }
+
+  /* Mobile-optimized scrolling */
+  .mobile-scroll {
+    -webkit-overflow-scrolling: touch;
+    scroll-behavior: smooth;
+  }
 }
