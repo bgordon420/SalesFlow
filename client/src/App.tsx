@@ -12,6 +12,7 @@ import Clients from "@/pages/clients";
 import Projects from "@/pages/projects";
 import Communications from "@/pages/communications";
 import Reports from "@/pages/reports";
+import ProjectDetail from "@/pages/project-detail";
 import Sidebar from "@/components/sidebar";
 
 function Router() {
@@ -48,6 +49,7 @@ function Router() {
             <Route path="/dashboard" component={Dashboard} />
             <Route path="/clients" component={Clients} />
             <Route path="/projects" component={Projects} />
+            <Route path="/projects/:id" component={ProjectDetail} />
             <Route path="/communications" component={Communications} />
             <Route path="/reports" component={Reports} />
             <Route component={NotFound} />

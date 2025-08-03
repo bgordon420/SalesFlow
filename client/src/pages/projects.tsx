@@ -6,7 +6,8 @@ import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Plus, Briefcase, Edit, Trash2, Calendar, DollarSign } from "lucide-react";
+import { Plus, Briefcase, Edit, Trash2, Calendar, DollarSign, Eye } from "lucide-react";
+import { Link } from "wouter";
 import ProjectForm from "@/components/project-form";
 import { ProjectWithClient } from "@shared/schema";
 import { apiRequest } from "@/lib/queryClient";
@@ -220,6 +221,14 @@ export default function Projects() {
                         </TableCell>
                         <TableCell className="text-right">
                           <div className="flex justify-end space-x-2">
+                            <Link href={`/projects/${project.id}`}>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                              >
+                                <Eye className="h-4 w-4" />
+                              </Button>
+                            </Link>
                             <Button
                               variant="outline"
                               size="sm"
