@@ -54,18 +54,58 @@ export default function Projects() {
     },
   });
 
+  const updateStatusMutation = useMutation({
+    mutationFn: async ({ id, status }: { id: string; status: string }) => {
+      await apiRequest("PATCH", `/api/projects/${id}`, { status });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/projects"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/dashboard/metrics"] });
+      toast({
+        title: "Success",
+        description: "Project status updated successfully",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to update project status",
+        variant: "destructive",
+      });
+    },
+  });
+
   const getStatusColor = (status: string) => {
     switch (status) {
-      case 'lead':
+      case 'budgeting':
+        return 'bg-purple-100 text-purple-800';
+      case 'bid_for_award':
         return 'bg-blue-100 text-blue-800';
-      case 'proposal':
+      case 'bid_awaiting_response':
         return 'bg-yellow-100 text-yellow-800';
+      case 'lost_bid':
+        return 'bg-red-100 text-red-800';
       case 'awarded':
         return 'bg-green-100 text-green-800';
-      case 'complete':
-        return 'bg-gray-100 text-gray-800';
       default:
         return 'bg-gray-100 text-gray-800';
+    }
+  };
+
+  const getStatusLabel = (status: string) => {
+    switch (status) {
+      case 'budgeting':
+        return 'Budgeting';
+      case 'bid_for_award':
+        return 'Bid for Award';
+      case 'bid_awaiting_response':
+        return 'Bid Awaiting Response';
+      case 'lost_bid':
+        return 'Lost Bid';
+      case 'awarded':
+        return 'Awarded';
+      default:
+        return status;
     }
   };
 
@@ -100,6 +140,10 @@ export default function Projects() {
     setEditingProject(null);
     // Force refresh of projects list
     queryClient.invalidateQueries({ queryKey: ["/api/projects"] });
+  };
+
+  const handleStatusChange = (projectId: string, newStatus: string) => {
+    updateStatusMutation.mutate({ id: projectId, status: newStatus });
   };
 
   const filteredProjects = projects.filter((project: ProjectWithClient) => {
@@ -156,8 +200,10 @@ export default function Projects() {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">All Statuses</SelectItem>
-                  <SelectItem value="lead">Lead</SelectItem>
-                  <SelectItem value="proposal">Proposal</SelectItem>
+                  <SelectItem value="budgeting">Budgeting</SelectItem>
+                  <SelectItem value="bid_for_award">Bid for Award</SelectItem>
+                  <SelectItem value="bid_awaiting_response">Bid Awaiting Response</SelectItem>
+                  <SelectItem value="lost_bid">Lost Bid</SelectItem>
                   <SelectItem value="awarded">Awarded</SelectItem>
                   <SelectItem value="complete">Complete</SelectItem>
                 </SelectContent>
@@ -204,9 +250,44 @@ export default function Projects() {
                         <TableCell className="font-medium">{project.name}</TableCell>
                         <TableCell>{project.client.name}</TableCell>
                         <TableCell>
-                          <Badge className={getStatusColor(project.status)}>
-                            {project.status.charAt(0).toUpperCase() + project.status.slice(1)}
-                          </Badge>
+                          <Select 
+                            value={project.status} 
+                            onValueChange={(newStatus) => handleStatusChange(project.id, newStatus)}
+                            disabled={updateStatusMutation.isPending}
+                          >
+                            <SelectTrigger className="w-auto min-w-[160px]">
+                              <Badge className={getStatusColor(project.status)}>
+                                {getStatusLabel(project.status)}
+                              </Badge>
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="budgeting">
+                                <Badge className={getStatusColor('budgeting')}>
+                                  Budgeting
+                                </Badge>
+                              </SelectItem>
+                              <SelectItem value="bid_for_award">
+                                <Badge className={getStatusColor('bid_for_award')}>
+                                  Bid for Award
+                                </Badge>
+                              </SelectItem>
+                              <SelectItem value="bid_awaiting_response">
+                                <Badge className={getStatusColor('bid_awaiting_response')}>
+                                  Bid Awaiting Response
+                                </Badge>
+                              </SelectItem>
+                              <SelectItem value="lost_bid">
+                                <Badge className={getStatusColor('lost_bid')}>
+                                  Lost Bid
+                                </Badge>
+                              </SelectItem>
+                              <SelectItem value="awarded">
+                                <Badge className={getStatusColor('awarded')}>
+                                  Awarded
+                                </Badge>
+                              </SelectItem>
+                            </SelectContent>
+                          </Select>
                         </TableCell>
                         <TableCell>
                           <div className="flex items-center">
