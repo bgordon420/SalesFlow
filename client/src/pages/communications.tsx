@@ -4,20 +4,26 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Plus, MessageSquare, Phone, Mail, Users, FileText, Calendar } from "lucide-react";
+import { Plus, MessageSquare, Phone, Mail, Users, FileText, Calendar, Filter } from "lucide-react";
 import CommunicationForm from "@/components/communication-form";
-import { CommunicationWithClient } from "@shared/schema";
+import { CommunicationWithClient, Client } from "@shared/schema";
 import { apiRequest } from "@/lib/queryClient";
 import { queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 
 export default function Communications() {
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [clientFilter, setClientFilter] = useState("all");
   const { toast } = useToast();
 
-  const { data: communications, isLoading } = useQuery({
+  const { data: communications = [], isLoading } = useQuery<CommunicationWithClient[]>({
     queryKey: ["/api/communications"],
+  });
+
+  const { data: clients = [] } = useQuery<Client[]>({
+    queryKey: ["/api/clients"],
   });
 
   const deleteCommunicationMutation = useMutation({
@@ -88,7 +94,12 @@ export default function Communications() {
 
   const handleDialogClose = () => {
     setDialogOpen(false);
+    queryClient.invalidateQueries({ queryKey: ["/api/communications"] });
   };
+
+  const filteredCommunications = communications.filter((communication: CommunicationWithClient) => {
+    return !clientFilter || clientFilter === "all" || communication.clientId === clientFilter;
+  });
 
   return (
     <div className="py-6">
@@ -104,13 +115,12 @@ export default function Communications() {
             </p>
           </div>
           <div className="mt-4 flex md:mt-0 md:ml-4">
-            <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-              <DialogTrigger asChild>
-                <Button>
-                  <Plus className="mr-2 h-4 w-4" />
-                  Log Communication
-                </Button>
-              </DialogTrigger>
+            <Button onClick={() => setDialogOpen(true)}>
+              <Plus className="mr-2 h-4 w-4" />
+              Log Communication
+            </Button>
+            
+            <Dialog open={dialogOpen} onOpenChange={handleDialogClose}>
               <DialogContent className="sm:max-w-[600px]">
                 <DialogHeader>
                   <DialogTitle>Log New Communication</DialogTitle>
@@ -121,20 +131,53 @@ export default function Communications() {
           </div>
         </div>
 
+        {/* Filter Section */}
+        <Card className="mt-8">
+          <CardHeader>
+            <CardTitle className="flex items-center">
+              <Filter className="mr-2 h-5 w-5" />
+              Filter Communications
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+              <Select value={clientFilter} onValueChange={setClientFilter}>
+                <SelectTrigger>
+                  <SelectValue placeholder="All Clients" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Clients</SelectItem>
+                  {clients.map((client: Client) => (
+                    <SelectItem key={client.id} value={client.id}>
+                      {client.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Button variant="outline" onClick={() => setClientFilter("all")}>
+                Clear Filter
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+
         {/* Communications List */}
         <Card className="mt-8">
           <CardHeader>
             <CardTitle className="flex items-center">
               <MessageSquare className="mr-2 h-5 w-5" />
-              Communication History ({communications?.length || 0})
+              Communication History ({filteredCommunications.length})
             </CardTitle>
           </CardHeader>
           <CardContent>
             {isLoading ? (
               <div className="text-center py-8">Loading communications...</div>
-            ) : !communications?.length ? (
+            ) : filteredCommunications.length === 0 ? (
               <div className="text-center py-8 text-gray-500">
-                No communications found. Log your first client interaction to get started.
+                {communications.length === 0 
+                  ? "No communications found. Log your first client interaction to get started."
+                  : "No communications match your filter criteria."
+                }
               </div>
             ) : (
               <div className="overflow-x-auto">
@@ -151,7 +194,7 @@ export default function Communications() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {communications.map((communication: CommunicationWithClient) => (
+                    {filteredCommunications.map((communication: CommunicationWithClient) => (
                       <TableRow key={communication.id}>
                         <TableCell>
                           <Badge className={getTypeColor(communication.type)}>
