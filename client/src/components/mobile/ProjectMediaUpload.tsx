@@ -49,7 +49,8 @@ export function ProjectMediaUpload({ onComplete }: ProjectMediaUploadProps) {
       const uploadPromises = files.map(async (uploadFile) => {
         // Get upload URL from object storage
         const response = await apiRequest("POST", "/api/objects/upload");
-        const uploadURL = response.uploadURL;
+        const responseData = await response.json();
+        const uploadURL = responseData.uploadURL;
         
         console.log("Got upload URL:", uploadURL);
         
@@ -85,7 +86,8 @@ export function ProjectMediaUpload({ onComplete }: ProjectMediaUploadProps) {
         
         console.log("Document data being sent:", documentData);
         
-        return await apiRequest("POST", "/api/documents", documentData);
+        const docResponse = await apiRequest("POST", "/api/documents", documentData);
+        return await docResponse.json();
       });
 
       return await Promise.all(uploadPromises);
