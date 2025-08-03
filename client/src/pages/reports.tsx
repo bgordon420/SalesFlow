@@ -513,8 +513,223 @@ export default function Reports() {
               </Card>
             </div>
 
+            {/* ROI Visualization Cards */}
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 xl:grid-cols-3">
+              {giftInteractions
+                .filter(gift => gift.expense && parseFloat(gift.expense) > 0)
+                .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+                .slice(0, 6)
+                .map((gift) => {
+                  const expense = parseFloat(gift.expense || '0');
+                  // Extract dollar amounts from actual outcome text
+                  const outcomeText = gift.actualOutcome || '';
+                  const dollarMatches = outcomeText.match(/\$[\d,]+/g);
+                  const estimatedReturn = dollarMatches ? 
+                    dollarMatches.reduce((sum, match) => sum + parseFloat(match.replace(/[$,]/g, '')), 0) : 0;
+                  
+                  const roiMultiplier = expense > 0 && estimatedReturn > 0 ? (estimatedReturn / expense) : 0;
+                  const roiPercentage = expense > 0 && estimatedReturn > 0 ? ((estimatedReturn - expense) / expense * 100) : 0;
+                  
+                  return (
+                    <Card key={gift.id} className="overflow-hidden border-l-4 border-l-orange-500">
+                      <CardHeader className="pb-3">
+                        <div className="flex items-center justify-between">
+                          <Badge className="bg-orange-100 text-orange-800">
+                            {getCategoryLabel(gift.giftType || 'other')}
+                          </Badge>
+                          <span className="text-xs text-gray-500">
+                            {new Date(gift.createdAt).toLocaleDateString('en-US', {
+                              month: 'short',
+                              day: 'numeric'
+                            })}
+                          </span>
+                        </div>
+                        <CardTitle className="text-lg font-semibold truncate">
+                          {gift.client.name}
+                        </CardTitle>
+                      </CardHeader>
+                      <CardContent className="pt-0">
+                        <div className="space-y-4">
+                          {/* Investment vs Return Visual */}
+                          <div className="bg-gray-50 rounded-lg p-4">
+                            <div className="flex items-center justify-between mb-2">
+                              <span className="text-sm font-medium text-red-600">Investment</span>
+                              <span className="text-lg font-bold text-red-600">
+                                {formatCurrency(expense)}
+                              </span>
+                            </div>
+                            <div className="w-full bg-red-200 rounded-full h-2 mb-3">
+                              <div className="bg-red-500 h-2 rounded-full" style={{ width: '100%' }} />
+                            </div>
+                            
+                            {estimatedReturn > 0 && (
+                              <>
+                                <div className="flex items-center justify-between mb-2">
+                                  <span className="text-sm font-medium text-green-600">Return</span>
+                                  <span className="text-lg font-bold text-green-600">
+                                    {formatCurrency(estimatedReturn)}
+                                  </span>
+                                </div>
+                                <div className="w-full bg-green-200 rounded-full h-2 mb-3">
+                                  <div 
+                                    className="bg-green-500 h-2 rounded-full transition-all duration-1000" 
+                                    style={{ width: `${Math.min(100, (estimatedReturn / Math.max(expense * 10, estimatedReturn)) * 100)}%` }} 
+                                  />
+                                </div>
+                                
+                                {/* ROI Metrics */}
+                                <div className="border-t pt-3 mt-3">
+                                  <div className="flex items-center justify-between">
+                                    <span className="text-sm text-gray-600">ROI Multiplier</span>
+                                    <span className="font-bold text-purple-600">
+                                      {roiMultiplier >= 1 ? `${roiMultiplier.toFixed(1)}x` : 'TBD'}
+                                    </span>
+                                  </div>
+                                  {roiPercentage > 0 && (
+                                    <div className="flex items-center justify-between mt-1">
+                                      <span className="text-sm text-gray-600">ROI Percentage</span>
+                                      <span className="font-bold text-purple-600">
+                                        +{roiPercentage.toFixed(0)}%
+                                      </span>
+                                    </div>
+                                  )}
+                                </div>
+                              </>
+                            )}
+                          </div>
+                          
+                          {/* Expected vs Actual */}
+                          <div className="text-sm space-y-2">
+                            <div>
+                              <span className="font-medium text-gray-700">Expected:</span>
+                              <p className="text-gray-600 mt-1 text-xs leading-relaxed">
+                                {gift.expectedOutcome || 'No expectation set'}
+                              </p>
+                            </div>
+                            <div>
+                              <span className="font-medium text-gray-700">Actual:</span>
+                              <p className="text-gray-600 mt-1 text-xs leading-relaxed">
+                                {gift.actualOutcome || 'Pending outcome'}
+                              </p>
+                            </div>
+                          </div>
+                          
+                          {/* ROI Status Indicator */}
+                          <div className="flex items-center justify-center pt-2">
+                            {estimatedReturn === 0 ? (
+                              <Badge variant="outline" className="text-yellow-600 border-yellow-300">
+                                Outcome Pending
+                              </Badge>
+                            ) : roiMultiplier >= 5 ? (
+                              <Badge className="bg-green-100 text-green-800">
+                                Excellent ROI
+                              </Badge>
+                            ) : roiMultiplier >= 2 ? (
+                              <Badge className="bg-blue-100 text-blue-800">
+                                Good ROI
+                              </Badge>
+                            ) : roiMultiplier >= 1 ? (
+                              <Badge className="bg-yellow-100 text-yellow-800">
+                                Break Even+
+                              </Badge>
+                            ) : (
+                              <Badge className="bg-red-100 text-red-800">
+                                Loss
+                              </Badge>
+                            )}
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  );
+                })}
+            </div>
+
+            {giftInteractions.length === 0 && (
+              <Card>
+                <CardContent className="py-12">
+                  <div className="text-center">
+                    <Gift className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+                    <h3 className="text-lg font-medium text-gray-900 mb-2">No Gift Interactions Yet</h3>
+                    <p className="text-gray-500 mb-4">
+                      Start tracking your client relationship investments to see ROI visualizations like:
+                    </p>
+                    <div className="bg-gray-50 rounded-lg p-4 max-w-md mx-auto">
+                      <div className="text-sm space-y-2">
+                        <div className="flex justify-between">
+                          <span className="text-red-600">$100 lunch expense</span>
+                          <span className="text-gray-400">→</span>
+                          <span className="text-green-600">$1,000 job</span>
+                        </div>
+                        <div className="text-center">
+                          <Badge className="bg-green-100 text-green-800">10x ROI (900% return)</Badge>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Summary ROI Stats */}
+            {giftInteractions.length > 0 && (
+              <Card className="mt-6">
+                <CardHeader>
+                  <CardTitle className="flex items-center">
+                    <TrendingUp className="mr-2 h-5 w-5" />
+                    Overall ROI Performance
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div className="text-center">
+                      <div className="text-2xl font-bold text-red-600">
+                        {formatCurrency(totalGiftExpenses)}
+                      </div>
+                      <div className="text-sm text-gray-500 mt-1">Total Investment</div>
+                      <div className="text-xs text-gray-400 mt-1">Across all gift interactions</div>
+                    </div>
+                    
+                    <div className="text-center">
+                      <div className="text-2xl font-bold text-green-600">
+                        {(() => {
+                          const totalReturns = giftInteractions.reduce((sum, gift) => {
+                            const outcomeText = gift.actualOutcome || '';
+                            const dollarMatches = outcomeText.match(/\$[\d,]+/g);
+                            return sum + (dollarMatches ? 
+                              dollarMatches.reduce((subSum, match) => subSum + parseFloat(match.replace(/[$,]/g, '')), 0) : 0);
+                          }, 0);
+                          return formatCurrency(totalReturns);
+                        })()}
+                      </div>
+                      <div className="text-sm text-gray-500 mt-1">Documented Returns</div>
+                      <div className="text-xs text-gray-400 mt-1">From actual outcomes</div>
+                    </div>
+                    
+                    <div className="text-center">
+                      <div className="text-2xl font-bold text-purple-600">
+                        {(() => {
+                          const totalReturns = giftInteractions.reduce((sum, gift) => {
+                            const outcomeText = gift.actualOutcome || '';
+                            const dollarMatches = outcomeText.match(/\$[\d,]+/g);
+                            return sum + (dollarMatches ? 
+                              dollarMatches.reduce((subSum, match) => subSum + parseFloat(match.replace(/[$,]/g, '')), 0) : 0);
+                          }, 0);
+                          const overallROI = totalGiftExpenses > 0 && totalReturns > 0 ? 
+                            ((totalReturns - totalGiftExpenses) / totalGiftExpenses * 100) : 0;
+                          return overallROI > 0 ? `+${overallROI.toFixed(0)}%` : 'TBD';
+                        })()}
+                      </div>
+                      <div className="text-sm text-gray-500 mt-1">Overall ROI</div>
+                      <div className="text-xs text-gray-400 mt-1">Total return percentage</div>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+
             {/* Detailed Gift Interactions Table */}
-            <Card>
+            <Card className="mt-6">
               <CardHeader>
                 <CardTitle className="flex items-center">
                   <Gift className="mr-2 h-5 w-5" />
