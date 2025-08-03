@@ -102,6 +102,10 @@ export default function Projects() {
 
   const getStatusColor = (status: string) => {
     switch (status) {
+      case 'lead':
+        return 'bg-blue-100 text-blue-800';
+      case 'proposal':
+        return 'bg-yellow-100 text-yellow-800';
       case 'budgeting':
         return 'bg-purple-100 text-purple-800';
       case 'bid_for_award':
@@ -112,6 +116,8 @@ export default function Projects() {
         return 'bg-red-100 text-red-800';
       case 'awarded':
         return 'bg-green-100 text-green-800';
+      case 'complete':
+        return 'bg-gray-100 text-gray-800';
       default:
         return 'bg-gray-100 text-gray-800';
     }
@@ -119,6 +125,10 @@ export default function Projects() {
 
   const getStatusLabel = (status: string) => {
     switch (status) {
+      case 'lead':
+        return 'Lead';
+      case 'proposal':
+        return 'Proposal';
       case 'budgeting':
         return 'Budgeting';
       case 'bid_for_award':
@@ -129,8 +139,10 @@ export default function Projects() {
         return 'Lost Bid';
       case 'awarded':
         return 'Awarded';
+      case 'complete':
+        return 'Complete';
       default:
-        return status;
+        return status.charAt(0).toUpperCase() + status.slice(1);
     }
   };
 
@@ -225,6 +237,8 @@ export default function Projects() {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">All Statuses</SelectItem>
+                  <SelectItem value="lead">Lead</SelectItem>
+                  <SelectItem value="proposal">Proposal</SelectItem>
                   <SelectItem value="budgeting">Budgeting</SelectItem>
                   <SelectItem value="bid_for_award">Bid for Award</SelectItem>
                   <SelectItem value="bid_awaiting_response">Bid Awaiting Response</SelectItem>
@@ -287,6 +301,16 @@ export default function Projects() {
                               </Badge>
                             </SelectTrigger>
                             <SelectContent>
+                              <SelectItem value="lead">
+                                <Badge className={getStatusColor('lead')}>
+                                  Lead
+                                </Badge>
+                              </SelectItem>
+                              <SelectItem value="proposal">
+                                <Badge className={getStatusColor('proposal')}>
+                                  Proposal
+                                </Badge>
+                              </SelectItem>
                               <SelectItem value="budgeting">
                                 <Badge className={getStatusColor('budgeting')}>
                                   Budgeting
@@ -310,6 +334,11 @@ export default function Projects() {
                               <SelectItem value="awarded">
                                 <Badge className={getStatusColor('awarded')}>
                                   Awarded
+                                </Badge>
+                              </SelectItem>
+                              <SelectItem value="complete">
+                                <Badge className={getStatusColor('complete')}>
+                                  Complete
                                 </Badge>
                               </SelectItem>
                             </SelectContent>
