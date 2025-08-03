@@ -23,18 +23,20 @@ The frontend is built with React using TypeScript and implements a single-page a
 The backend follows a RESTful API design using Express.js with TypeScript. The server implements a layered architecture separating routing, storage abstraction, and business logic.
 
 **Current Implementation:**
-- In-memory storage with an interface-based storage abstraction (IStorage)
+- PostgreSQL database with Drizzle ORM and schema migrations
 - Centralized error handling middleware
 - Request/response logging middleware
-- CRUD operations for clients, projects, and communications
+- CRUD operations for clients, projects, communications, and gift interactions
+- Comprehensive ROI tracking and analytics for client relationship investments
 
 **Database Schema Design:**
 - **Clients**: Core entity with categories (general_contractor, property_manager, end_user)
 - **Projects**: Linked to clients with status tracking (lead, proposal, awarded, complete)
 - **Communications**: Activity tracking linked to clients and optionally projects
+- **Gift Interactions**: Specialized communication type with expense tracking, gift categorization, expected/actual outcomes, and ROI analysis fields
 
 ### Data Management
-The application uses Drizzle ORM configured for PostgreSQL with schema definitions in TypeScript. The current storage implementation uses in-memory data structures but can be easily swapped for database persistence through the IStorage interface.
+The application uses Drizzle ORM configured for PostgreSQL with schema definitions in TypeScript. The database storage implementation provides persistent data storage with comprehensive relationship tracking, including specialized gift interaction analytics for ROI analysis of client relationship investments.
 
 **Schema Validation:**
 - Zod schemas derived from Drizzle table definitions
@@ -78,3 +80,31 @@ The project uses Vite for development and build tooling with hot module replacem
 
 ### Date Handling
 - **date-fns**: Modern JavaScript date utility library
+
+## Key Features
+
+### Gift Interaction ROI Tracking
+The system includes comprehensive tracking of client relationship investments through gift interactions:
+
+**Gift Types Supported:**
+- Lunch meetings and dinners
+- Golf outings and recreational activities
+- Office drop-offs (donuts, coffee, promotional items)
+- Events and entertainment
+- Custom gift categories
+
+**ROI Analysis Features:**
+- Expense tracking with precise cost recording
+- Expected outcome documentation before interactions
+- Actual outcome recording for follow-up analysis
+- ROI notes for qualitative assessment of investment effectiveness
+- Analytics dashboard showing investment patterns by client and gift type
+- Total investment tracking and average cost per interaction metrics
+
+**Business Intelligence:**
+- Client-specific investment analysis
+- Gift type effectiveness comparison
+- Timeline analysis of relationship investment patterns
+- Integration with overall sales pipeline metrics for comprehensive ROI evaluation
+
+This feature enables sales executives to make data-driven decisions about relationship building investments and track the effectiveness of different client engagement strategies.

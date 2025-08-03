@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Plus, MessageSquare, Phone, Mail, Users, FileText, Calendar, Filter } from "lucide-react";
+import { Plus, MessageSquare, Phone, Mail, Users, FileText, Calendar, Filter, Gift } from "lucide-react";
 import CommunicationForm from "@/components/communication-form";
 import { CommunicationWithClient, Client } from "@shared/schema";
 import { apiRequest } from "@/lib/queryClient";
@@ -56,6 +56,8 @@ export default function Communications() {
         return <Users className="h-4 w-4" />;
       case 'note':
         return <FileText className="h-4 w-4" />;
+      case 'gift_interaction':
+        return <Gift className="h-4 w-4" />;
       default:
         return <MessageSquare className="h-4 w-4" />;
     }
@@ -71,6 +73,8 @@ export default function Communications() {
         return 'bg-green-100 text-green-800';
       case 'note':
         return 'bg-gray-100 text-gray-800';
+      case 'gift_interaction':
+        return 'bg-orange-100 text-orange-800';
       default:
         return 'bg-gray-100 text-gray-800';
     }
@@ -201,7 +205,7 @@ export default function Communications() {
                             <div className="flex items-center space-x-1">
                               {getTypeIcon(communication.type)}
                               <span className="ml-1">
-                                {communication.type.charAt(0).toUpperCase() + communication.type.slice(1)}
+                                {communication.type === 'gift_interaction' ? 'Gift' : communication.type.charAt(0).toUpperCase() + communication.type.slice(1)}
                               </span>
                             </div>
                           </Badge>
@@ -218,8 +222,25 @@ export default function Communications() {
                           </div>
                         </TableCell>
                         <TableCell className="max-w-xs">
-                          <div className="truncate" title={communication.content}>
-                            {communication.content}
+                          <div className="space-y-1">
+                            <div className="truncate" title={communication.content}>
+                              {communication.content}
+                            </div>
+                            {communication.type === 'gift_interaction' && (
+                              <div className="text-xs text-gray-500 space-y-1">
+                                {communication.giftType && (
+                                  <div>Type: {communication.giftType.replace(/_/g, ' ')}</div>
+                                )}
+                                {communication.expense && (
+                                  <div className="font-semibold text-green-600">
+                                    Cost: ${parseFloat(communication.expense).toFixed(2)}
+                                  </div>
+                                )}
+                                {communication.expectedOutcome && (
+                                  <div>Expected: {communication.expectedOutcome.length > 50 ? communication.expectedOutcome.substring(0, 50) + '...' : communication.expectedOutcome}</div>
+                                )}
+                              </div>
+                            )}
                           </div>
                         </TableCell>
                         <TableCell className="text-right">

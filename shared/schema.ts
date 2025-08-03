@@ -56,9 +56,15 @@ export const communications = pgTable("communications", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   clientId: varchar("client_id").notNull().references(() => clients.id),
   projectId: varchar("project_id").references(() => projects.id),
-  type: text("type").notNull(), // 'call', 'email', 'meeting', 'note'
+  type: text("type").notNull(), // 'call', 'email', 'meeting', 'note', 'gift_interaction'
   subject: text("subject").notNull(),
   content: text("content").notNull(),
+  // Gift interaction specific fields
+  giftType: text("gift_type"), // 'lunch', 'golf', 'office_drop_off', 'event', 'other'
+  expense: decimal("expense", { precision: 10, scale: 2 }), // Cost of the gift/activity
+  expectedOutcome: text("expected_outcome"), // What we hope to achieve
+  actualOutcome: text("actual_outcome"), // What actually happened
+  roiNotes: text("roi_notes"), // Analysis of return on investment
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
