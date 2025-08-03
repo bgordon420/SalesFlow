@@ -1,0 +1,94 @@
+You are building a production-ready, multi-tenant web app for a commercial flooring contractor.
+
+🔧 Tech stack (MVP):
+- Next.js 14 (App Router) + TypeScript
+- Tailwind CSS + shadcn/ui
+- Prisma ORM with SQLite in dev (easily switchable to Postgres later)
+- Simple built-in email/password auth for MVP (no external keys). Use bcrypt and Prisma.
+- Zod for validation
+- Uploads: local /public/uploads for MVP (swap to S3 later)
+- Deployment target: Replit
+
+🎯 Goal of this step:
+Create a working scaffold with:
+1) Authentication (register/login/logout), protected routes, and role-based access control
+2) Multi-tenant organizations
+3) Core entities & CRUD pages for Clients and Projects
+4) Seed data + basic dashboard
+
+🧱 Roles (enum):
+- ADMIN
+- SALES
+- ESTIMATOR
+- PM
+- VIEWER
+- EXTERNAL_GC
+- EXTERNAL_OWNER
+- EXTERNAL_PROPERTY_MGR
+
+🗃️ Prisma schema (first pass):
+- User: id, email (unique), name, passwordHash, createdAt
+- Organization: id, name, createdAt
+- Membership: id, userId, organizationId, role (enum)
+- Client: id, organizationId, name, type (enum: GC | END_USER | PROPERTY_MANAGER), primaryContactName, primaryContactEmail, phone, notes, createdAt
+- Project: id, organizationId, clientId (nullable), name, location, status (enum: LEAD | ESTIMATING | AWARDED | IN_PROGRESS | CLOSED | LOST), bidDueAt (nullable), startAt (nullable), endAt (nullable), notes, createdAt, updatedAt
+- Attachment: id, organizationId, projectId (nullable), clientId (nullable), fileName, filePath, fileSize, uploadedByUserId, createdAt
+- ActivityLog: id, organizationId, actorUserId, entity ("PROJECT" | "CLIENT" | "USER" | "ORG"), entityId, action, meta (JSON), createdAt
+
+🔐 Auth requirements:
+- Build an /auth/register and /auth/login flow with email/password using Prisma + bcrypt.
+- On register, create a new Organization and add the user as ADMIN.
+- Support "Join existing org" via invite code can be added later; for now, keep single-org per fresh signup.
+- Protect all /app/* routes behind auth middleware.
+- Add role-based helpers: `requireRole(roleOrArray)` and `can(user, action, resource)`.
+
+🧭 UI requirements:
+- Use shadcn/ui for a clean sidebar layout.
+- Pages:
+  - `/` → redirects to `/app/dashboard` if logged in, else to `/auth/login`.
+  - `/app/dashboard` → show 4 KPI cards: Active Projects, Open Leads, Upcoming Bid Due (next 14 days), Last 7 days activity count. List recent ActivityLog items.
+  - `/app/clients` → table of Clients (name, type, contact, created). Search + filter by type. New/Edit client modal forms with Zod validation.
+  - `/app/projects` → table of Projects (name, client, status, bid due). Filters by status. New/Edit project modal forms.
+  - `/app/settings/users` → list org members with role badges and ability for ADMIN to change roles.
+  - `/auth/login`, `/auth/register`, `/auth/logout`.
+
+📦 File uploads (MVP):
+- Implement a simple upload on Project detail page that saves to `/public/uploads/{orgId}/{projectId}/...` and records an Attachment row.
+- Limit 20MB per file; accept pdf, xlsx, docx, jpg, png.
+
+🧪 Seed script (`prisma/seed.ts`):
+- Organization: "DFS Flooring (Demo)"
+- Users: admin (role ADMIN), sales (SALES), estimator (ESTIMATOR); password: "Password123!" (dev only)
+- Clients:
+  - "Swinerton" (type: GC)
+  - "Qualcomm" (type: END_USER)
+  - "CBRE" (type: PROPERTY_MANAGER)
+- Projects:
+  - "Skyline Corporate Office – Carpet TI" (status: ESTIMATING, client: Swinerton, bidDueAt in 10 days)
+  - "Apple UTC09 Phase 2 Lab Swap" (status: AWARDED, client: Gensler/End User proxy via Qualcomm)
+- A few ActivityLog entries for demo.
+
+🛡️ Access control basics:
+- All `/app/*` pages require auth.
+- Only ADMIN can change roles.
+- EXTERNAL_* roles can view Clients and Projects assigned to their Client only (read-only), NO access to settings, NO create/delete.
+- Internal roles (SALES/ESTIMATOR/PM/VIEWER) restricted to their Organization records.
+
+🧰 Developer experience:
+- Add scripts:
+  - `dev`: next dev
+  - `build`: prisma generate && next build
+  - `postinstall`: prisma generate
+  - `db:migrate`: prisma migrate dev
+  - `db:seed`: ts-node prisma/seed.ts
+- Configure ESLint + Prettier.
+
+✅ Acceptance criteria:
+- I can register, login, and land on `/app/dashboard`.
+- Seed script works and I can login with `admin@demo.com / Password123!`.
+- I can create/edit Clients and Projects via modal forms with validation.
+- Role-based UI: if I toggle a user to VIEWER, edit buttons disappear.
+- Project detail page supports file upload and shows the uploaded file list.
+- Recent activity appears on the dashboard after CRUD actions.
+
+Please generate the full codebase, install dependencies, run migrations, wire Tailwind and shadcn/ui, and start the dev server. If any external env vars are needed, replace with local-only implementations for MVP and leave TODO comments for production secrets.
