@@ -187,8 +187,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Generate a unique filename for the upload
       const fileName = `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
       const uploadURL = `https://storage.googleapis.com/mock-bucket/uploads/${fileName}`;
+      console.log("Generated upload URL:", uploadURL, "fileName:", fileName);
       res.json({ uploadURL, fileName });
     } catch (error) {
+      console.error("Error generating upload URL:", error);
       res.status(500).json({ message: "Failed to generate upload URL" });
     }
   });
@@ -216,11 +218,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/documents", isAuthenticated, async (req, res) => {
     try {
       const userId = req.user?.claims?.sub;
+      console.log("Creating document with userId:", userId);
+      console.log("Request body:", req.body);
+      
+      if (!userId) {
+        return res.status(401).json({ message: "User not authenticated" });
+      }
+      
       const validatedData = {
         ...req.body,
         uploadedBy: userId, // Set the current user as uploader
       };
       
+      console.log("Validated data:", validatedData);
       const document = await storage.createDocument(validatedData);
       res.status(201).json(document);
     } catch (error) {
