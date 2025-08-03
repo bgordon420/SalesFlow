@@ -1,7 +1,32 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, decimal, timestamp, integer } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, decimal, timestamp, integer, jsonb, boolean, index } from "drizzle-orm/pg-core";
+import { relations } from "drizzle-orm";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
+
+// Session storage table for authentication
+export const sessions = pgTable(
+  "sessions",
+  {
+    sid: varchar("sid").primaryKey(),
+    sess: jsonb("sess").notNull(),
+    expire: timestamp("expire").notNull(),
+  },
+  (table) => [index("IDX_session_expire").on(table.expire)],
+);
+
+// Users table for authentication and collaboration
+export const users = pgTable("users", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  email: varchar("email").unique(),
+  firstName: varchar("first_name"),
+  lastName: varchar("last_name"),
+  profileImageUrl: varchar("profile_image_url"),
+  role: varchar("role").notNull().default("user"), // admin, manager, sales, user
+  isActive: boolean("is_active").notNull().default(true),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
 
 export const clients = pgTable("clients", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -37,6 +62,82 @@ export const communications = pgTable("communications", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
+// Project conversations for collaboration
+export const projectConversations = pgTable("project_conversations", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  projectId: varchar("project_id").notNull().references(() => projects.id),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  message: text("message").notNull(),
+  attachmentPath: varchar("attachment_path"), // Path to uploaded file
+  attachmentName: varchar("attachment_name"), // Original filename
+  attachmentSize: varchar("attachment_size"), // File size in bytes
+  createdAt: timestamp("created_at").defaultNow().notNull()
+});
+
+// Project team members for collaboration
+export const projectTeamMembers = pgTable("project_team_members", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  projectId: varchar("project_id").notNull().references(() => projects.id),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  role: varchar("role").notNull().default("member"), // lead, member, observer
+  addedAt: timestamp("added_at").defaultNow().notNull()
+});
+
+// Relations
+export const usersRelations = relations(users, ({ many }) => ({
+  projectConversations: many(projectConversations),
+  projectTeamMembers: many(projectTeamMembers),
+}));
+
+export const projectsRelations = relations(projects, ({ one, many }) => ({
+  client: one(clients, {
+    fields: [projects.clientId],
+    references: [clients.id],
+  }),
+  communications: many(communications),
+  conversations: many(projectConversations),
+  teamMembers: many(projectTeamMembers),
+}));
+
+export const clientsRelations = relations(clients, ({ many }) => ({
+  projects: many(projects),
+  communications: many(communications),
+}));
+
+export const communicationsRelations = relations(communications, ({ one }) => ({
+  client: one(clients, {
+    fields: [communications.clientId],
+    references: [clients.id],
+  }),
+  project: one(projects, {
+    fields: [communications.projectId],
+    references: [projects.id],
+  }),
+}));
+
+export const projectConversationsRelations = relations(projectConversations, ({ one }) => ({
+  project: one(projects, {
+    fields: [projectConversations.projectId],
+    references: [projects.id],
+  }),
+  user: one(users, {
+    fields: [projectConversations.userId],
+    references: [users.id],
+  }),
+}));
+
+export const projectTeamMembersRelations = relations(projectTeamMembers, ({ one }) => ({
+  project: one(projects, {
+    fields: [projectTeamMembers.projectId],
+    references: [projects.id],
+  }),
+  user: one(users, {
+    fields: [projectTeamMembers.userId],
+    references: [users.id],
+  }),
+}));
+
+// Zod schemas
 export const insertClientSchema = createInsertSchema(clients).omit({
   id: true,
   createdAt: true,
@@ -52,13 +153,36 @@ export const insertCommunicationSchema = createInsertSchema(communications).omit
   createdAt: true,
 });
 
-export type InsertClient = z.infer<typeof insertClientSchema>;
-export type InsertProject = z.infer<typeof insertProjectSchema>;
-export type InsertCommunication = z.infer<typeof insertCommunicationSchema>;
+export const insertUserSchema = createInsertSchema(users).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
 
+export const insertProjectConversationSchema = createInsertSchema(projectConversations).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertProjectTeamMemberSchema = createInsertSchema(projectTeamMembers).omit({
+  id: true,
+  addedAt: true,
+});
+
+// Types
+export type User = typeof users.$inferSelect;
+export type UpsertUser = typeof users.$inferInsert;
+export type InsertUser = z.infer<typeof insertUserSchema>;
 export type Client = typeof clients.$inferSelect;
+export type InsertClient = z.infer<typeof insertClientSchema>;
 export type Project = typeof projects.$inferSelect;
+export type InsertProject = z.infer<typeof insertProjectSchema>;  
 export type Communication = typeof communications.$inferSelect;
+export type InsertCommunication = z.infer<typeof insertCommunicationSchema>;
+export type ProjectConversation = typeof projectConversations.$inferSelect;
+export type InsertProjectConversation = z.infer<typeof insertProjectConversationSchema>;
+export type ProjectTeamMember = typeof projectTeamMembers.$inferSelect;
+export type InsertProjectTeamMember = z.infer<typeof insertProjectTeamMemberSchema>;
 
 // Extended types for joined queries
 export type ProjectWithClient = Project & {
@@ -68,4 +192,14 @@ export type ProjectWithClient = Project & {
 export type CommunicationWithClient = Communication & {
   client: Client;
   project?: Project;
+};
+
+export type ProjectConversationWithUser = ProjectConversation & {
+  user: User;
+};
+
+export type ProjectWithDetails = Project & {
+  client: Client;
+  conversations: ProjectConversationWithUser[];
+  teamMembers: (ProjectTeamMember & { user: User })[];
 };

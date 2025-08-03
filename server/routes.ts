@@ -1,10 +1,31 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertClientSchema, insertProjectSchema, insertCommunicationSchema } from "@shared/schema";
+import { 
+  insertClientSchema, 
+  insertProjectSchema, 
+  insertCommunicationSchema,
+  insertProjectConversationSchema,
+  insertProjectTeamMemberSchema
+} from "@shared/schema";
 import { z } from "zod";
+import { setupAuth, isAuthenticated } from "./replitAuth";
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // Auth middleware
+  await setupAuth(app);
+
+  // Auth routes
+  app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      res.json(user);
+    } catch (error) {
+      console.error("Error fetching user:", error);
+      res.status(500).json({ message: "Failed to fetch user" });
+    }
+  });
   // Client routes
   app.get("/api/clients", async (req, res) => {
     try {
@@ -243,6 +264,71 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.send(csv);
     } catch (error) {
       res.status(500).json({ message: "Failed to export projects" });
+    }
+  });
+
+  // Project collaboration routes
+  app.get("/api/projects/:id/conversations", isAuthenticated, async (req, res) => {
+    try {
+      const conversations = await storage.getProjectConversations(req.params.id);
+      res.json(conversations);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch project conversations" });
+    }
+  });
+
+  app.post("/api/projects/:id/conversations", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const validatedData = insertProjectConversationSchema.parse({
+        ...req.body,
+        projectId: req.params.id,
+        userId: userId
+      });
+      const conversation = await storage.createProjectConversation(validatedData);
+      res.status(201).json(conversation);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Invalid conversation data", errors: error.errors });
+      }
+      res.status(500).json({ message: "Failed to create conversation" });
+    }
+  });
+
+  app.get("/api/projects/:id/team", isAuthenticated, async (req, res) => {
+    try {
+      const teamMembers = await storage.getProjectTeamMembers(req.params.id);
+      res.json(teamMembers);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch project team members" });
+    }
+  });
+
+  app.post("/api/projects/:id/team", isAuthenticated, async (req: any, res) => {
+    try {
+      const validatedData = insertProjectTeamMemberSchema.parse({
+        ...req.body,
+        projectId: req.params.id
+      });
+      const teamMember = await storage.addProjectTeamMember(validatedData);
+      res.status(201).json(teamMember);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Invalid team member data", errors: error.errors });
+      }
+      res.status(500).json({ message: "Failed to add team member" });
+    }
+  });
+
+  app.delete("/api/projects/:id/team/:userId", isAuthenticated, async (req, res) => {
+    try {
+      const removed = await storage.removeProjectTeamMember(req.params.id, req.params.userId);
+      if (!removed) {
+        return res.status(404).json({ message: "Team member not found" });
+      }
+      res.status(204).send();
+    } catch (error) {
+      res.status(500).json({ message: "Failed to remove team member" });
     }
   });
 
