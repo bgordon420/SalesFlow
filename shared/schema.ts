@@ -74,6 +74,25 @@ export const projectConversations = pgTable("project_conversations", {
   createdAt: timestamp("created_at").defaultNow().notNull()
 });
 
+// Document management for projects and clients
+export const documents = pgTable("documents", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: text("name").notNull(),
+  description: text("description"),
+  category: text("category").notNull(), // 'contract', 'proposal', 'photo', 'specification', 'permit', 'invoice', 'other'
+  fileType: varchar("file_type").notNull(), // MIME type
+  fileSize: integer("file_size").notNull(), // File size in bytes
+  fileName: varchar("file_name").notNull(), // Original filename
+  filePath: varchar("file_path").notNull(), // Object storage path
+  clientId: varchar("client_id").references(() => clients.id),
+  projectId: varchar("project_id").references(() => projects.id),
+  uploadedBy: varchar("uploaded_by").notNull().references(() => users.id),
+  isPublic: boolean("is_public").notNull().default(false), // Whether document is visible to clients
+  tags: text("tags").array().default([]), // Searchable tags
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
 // Project team members for collaboration
 export const projectTeamMembers = pgTable("project_team_members", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -87,6 +106,7 @@ export const projectTeamMembers = pgTable("project_team_members", {
 export const usersRelations = relations(users, ({ many }) => ({
   projectConversations: many(projectConversations),
   projectTeamMembers: many(projectTeamMembers),
+  documents: many(documents),
 }));
 
 export const projectsRelations = relations(projects, ({ one, many }) => ({
@@ -97,11 +117,13 @@ export const projectsRelations = relations(projects, ({ one, many }) => ({
   communications: many(communications),
   conversations: many(projectConversations),
   teamMembers: many(projectTeamMembers),
+  documents: many(documents),
 }));
 
 export const clientsRelations = relations(clients, ({ many }) => ({
   projects: many(projects),
   communications: many(communications),
+  documents: many(documents),
 }));
 
 export const communicationsRelations = relations(communications, ({ one }) => ({
@@ -133,6 +155,21 @@ export const projectTeamMembersRelations = relations(projectTeamMembers, ({ one 
   }),
   user: one(users, {
     fields: [projectTeamMembers.userId],
+    references: [users.id],
+  }),
+}));
+
+export const documentsRelations = relations(documents, ({ one }) => ({
+  client: one(clients, {
+    fields: [documents.clientId],
+    references: [clients.id],
+  }),
+  project: one(projects, {
+    fields: [documents.projectId],
+    references: [projects.id],
+  }),
+  uploadedByUser: one(users, {
+    fields: [documents.uploadedBy],
     references: [users.id],
   }),
 }));
@@ -169,6 +206,12 @@ export const insertProjectTeamMemberSchema = createInsertSchema(projectTeamMembe
   addedAt: true,
 });
 
+export const insertDocumentSchema = createInsertSchema(documents).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 // Types
 export type User = typeof users.$inferSelect;
 export type UpsertUser = typeof users.$inferInsert;
@@ -183,6 +226,8 @@ export type ProjectConversation = typeof projectConversations.$inferSelect;
 export type InsertProjectConversation = z.infer<typeof insertProjectConversationSchema>;
 export type ProjectTeamMember = typeof projectTeamMembers.$inferSelect;
 export type InsertProjectTeamMember = z.infer<typeof insertProjectTeamMemberSchema>;
+export type Document = typeof documents.$inferSelect;
+export type InsertDocument = z.infer<typeof insertDocumentSchema>;
 
 // Extended types for joined queries
 export type ProjectWithClient = Project & {
@@ -202,4 +247,10 @@ export type ProjectWithDetails = Project & {
   client: Client;
   conversations: ProjectConversationWithUser[];
   teamMembers: (ProjectTeamMember & { user: User })[];
+};
+
+export type DocumentWithDetails = Document & {
+  client?: Client;
+  project?: Project;
+  uploadedByUser: User;
 };

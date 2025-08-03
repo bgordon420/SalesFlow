@@ -12,6 +12,7 @@ import Clients from "@/pages/clients";
 import Projects from "@/pages/projects";
 import Communications from "@/pages/communications";
 import Reports from "@/pages/reports";
+import Documents from "@/pages/documents";
 import ProjectDetail from "@/pages/project-detail";
 import ClientDetail from "@/pages/client-detail";
 import Sidebar from "@/components/sidebar";
@@ -53,6 +54,7 @@ function Router() {
             <Route path="/projects" component={Projects} />
             <Route path="/projects/:id" component={ProjectDetail} />
             <Route path="/communications" component={Communications} />
+            <Route path="/documents" component={Documents} />
             <Route path="/reports" component={Reports} />
             <Route component={NotFound} />
           </Switch>

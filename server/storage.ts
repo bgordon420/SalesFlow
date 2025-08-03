@@ -8,6 +8,7 @@ import {
   users,
   projectConversations,
   projectTeamMembers,
+  documents,
 } from "@shared/schema";
 import type { 
   Client, 
@@ -25,7 +26,10 @@ import type {
   ProjectTeamMember,
   InsertProjectTeamMember,
   ProjectConversationWithUser,
-  ProjectWithDetails
+  ProjectWithDetails,
+  Document,
+  InsertDocument,
+  DocumentWithDetails
 } from "@shared/schema";
 
 export interface IStorage {
@@ -67,6 +71,16 @@ export interface IStorage {
   getProjectTeamMembers(projectId: string): Promise<(ProjectTeamMember & { user: User })[]>;
   addProjectTeamMember(member: InsertProjectTeamMember): Promise<ProjectTeamMember>;
   removeProjectTeamMember(projectId: string, userId: string): Promise<boolean>;
+
+  // Document operations
+  getDocuments(): Promise<DocumentWithDetails[]>;
+  getDocument(id: string): Promise<DocumentWithDetails | undefined>;
+  getDocumentsByClient(clientId: string): Promise<DocumentWithDetails[]>;
+  getDocumentsByProject(projectId: string): Promise<DocumentWithDetails[]>;
+  createDocument(document: InsertDocument): Promise<Document>;
+  updateDocument(id: string, document: Partial<InsertDocument>): Promise<Document | undefined>;
+  deleteDocument(id: string): Promise<boolean>;
+  searchDocuments(query: string): Promise<DocumentWithDetails[]>;
 
   // Dashboard metrics
   getDashboardMetrics(): Promise<{
@@ -358,6 +372,172 @@ export class DatabaseStorage implements IStorage {
         )
       );
     return (result.rowCount ?? 0) > 0;
+  }
+
+  // Document operations
+  async getDocuments(): Promise<DocumentWithDetails[]> {
+    try {
+      const docs = await db
+        .select()
+        .from(documents)
+        .leftJoin(clients, eq(documents.clientId, clients.id))
+        .leftJoin(projects, eq(documents.projectId, projects.id))
+        .innerJoin(users, eq(documents.uploadedBy, users.id))
+        .orderBy(desc(documents.createdAt));
+      
+      return docs.map(row => ({
+        ...row.documents,
+        client: row.clients || undefined,
+        project: row.projects || undefined,
+        uploadedByUser: row.users
+      }));
+    } catch (error) {
+      console.error("Error fetching documents:", error); 
+      return [];
+    }
+  }
+
+  async getDocument(id: string): Promise<DocumentWithDetails | undefined> {
+    try {
+      const result = await db
+        .select()
+        .from(documents)
+        .leftJoin(clients, eq(documents.clientId, clients.id))
+        .leftJoin(projects, eq(documents.projectId, projects.id))
+        .innerJoin(users, eq(documents.uploadedBy, users.id))
+        .where(eq(documents.id, id))
+        .limit(1);
+      
+      if (result.length === 0) return undefined;
+      
+      const row = result[0];
+      return {
+        ...row.documents,
+        client: row.clients || undefined,
+        project: row.projects || undefined,
+        uploadedByUser: row.users
+      };
+    } catch (error) {
+      console.error("Error fetching document:", error);
+      return undefined;
+    }
+  }
+
+  async getDocumentsByClient(clientId: string): Promise<DocumentWithDetails[]> {
+    try {
+      const docs = await db
+        .select()
+        .from(documents)
+        .leftJoin(clients, eq(documents.clientId, clients.id))
+        .leftJoin(projects, eq(documents.projectId, projects.id))
+        .innerJoin(users, eq(documents.uploadedBy, users.id))
+        .where(eq(documents.clientId, clientId))
+        .orderBy(desc(documents.createdAt));
+      
+      return docs.map(row => ({
+        ...row.documents,
+        client: row.clients || undefined,
+        project: row.projects || undefined,
+        uploadedByUser: row.users
+      }));
+    } catch (error) {
+      console.error("Error fetching documents by client:", error);
+      return [];
+    }
+  }
+
+  async getDocumentsByProject(projectId: string): Promise<DocumentWithDetails[]> {
+    try {
+      const docs = await db
+        .select()
+        .from(documents)
+        .leftJoin(clients, eq(documents.clientId, clients.id))
+        .leftJoin(projects, eq(documents.projectId, projects.id))
+        .innerJoin(users, eq(documents.uploadedBy, users.id))
+        .where(eq(documents.projectId, projectId))
+        .orderBy(desc(documents.createdAt));
+      
+      return docs.map(row => ({
+        ...row.documents,
+        client: row.clients || undefined,
+        project: row.projects || undefined,
+        uploadedByUser: row.users
+      }));
+    } catch (error) {
+      console.error("Error fetching documents by project:", error);
+      return [];
+    }
+  }
+
+  async createDocument(document: InsertDocument): Promise<Document> {
+    try {
+      const [newDocument] = await db
+        .insert(documents)
+        .values({
+          id: randomUUID(),
+          ...document,
+        })
+        .returning();
+      return newDocument;
+    } catch (error) {
+      console.error("Error creating document:", error);
+      throw error;
+    }
+  }
+
+  async updateDocument(id: string, document: Partial<InsertDocument>): Promise<Document | undefined> {
+    try {
+      const [updatedDocument] = await db
+        .update(documents)
+        .set({
+          ...document,
+          updatedAt: new Date(),
+        })
+        .where(eq(documents.id, id))
+        .returning();
+      return updatedDocument;
+    } catch (error) {
+      console.error("Error updating document:", error);
+      return undefined;
+    }
+  }
+
+  async deleteDocument(id: string): Promise<boolean> {
+    try {
+      const result = await db
+        .delete(documents)
+        .where(eq(documents.id, id))
+        .returning();
+      return result.length > 0;
+    } catch (error) {
+      console.error("Error deleting document:", error);
+      return false;
+    }
+  }
+
+  async searchDocuments(query: string): Promise<DocumentWithDetails[]> {
+    try {
+      const docs = await db
+        .select()
+        .from(documents)
+        .leftJoin(clients, eq(documents.clientId, clients.id))
+        .leftJoin(projects, eq(documents.projectId, projects.id))
+        .innerJoin(users, eq(documents.uploadedBy, users.id))
+        .where(
+          like(documents.name, `%${query}%`)
+        )
+        .orderBy(desc(documents.createdAt));
+      
+      return docs.map(row => ({
+        ...row.documents,
+        client: row.clients || undefined,
+        project: row.projects || undefined,
+        uploadedByUser: row.users
+      }));
+    } catch (error) {
+      console.error("Error searching documents:", error);
+      return [];
+    }
   }
 
   // Dashboard metrics
