@@ -43,8 +43,8 @@ function Router() {
   return (
     <div className="flex h-screen bg-gray-50">
       <Sidebar />
-      <div className="md:pl-64 flex flex-col flex-1">
-        <main className="flex-1 relative overflow-y-auto focus:outline-none">
+      <div className="md:pl-64 flex flex-col flex-1 min-w-0">
+        <main className="flex-1 relative overflow-y-auto focus:outline-none px-0">
           <Switch>
             <Route path="/" component={Home} />
             <Route path="/home" component={Home} />

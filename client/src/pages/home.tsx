@@ -10,16 +10,17 @@ export default function Home() {
   return (
     <div className="min-h-screen bg-gray-50">
       <div className="bg-white shadow">
-        <div className="container mx-auto px-4 py-4 flex justify-between items-center">
-          <h1 className="text-2xl font-bold text-gray-900">FloorPro CRM</h1>
-          <div className="flex items-center gap-4">
-            <span className="text-sm text-gray-600">
+        <div className="container mx-auto px-4 py-4 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
+          <h1 className="text-xl md:text-2xl font-bold text-gray-900">FloorPro CRM</h1>
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
+            <span className="text-xs sm:text-sm text-gray-600 truncate">
               Welcome, {(user as any)?.firstName || (user as any)?.email || 'User'}
             </span>
             <Button
               variant="outline"
               size="sm"
               onClick={() => window.location.href = "/api/logout"}
+              className="w-full sm:w-auto"
             >
               <LogOut className="w-4 h-4 mr-2" />
               Sign Out
@@ -28,17 +29,17 @@ export default function Home() {
         </div>
       </div>
 
-      <div className="container mx-auto px-4 py-8">
-        <div className="mb-8">
-          <h2 className="text-3xl font-bold text-gray-900 mb-2">
+      <div className="container mx-auto px-4 py-6 md:py-8">
+        <div className="mb-6 md:mb-8">
+          <h2 className="text-2xl md:text-3xl font-bold text-gray-900 mb-2">
             Welcome to your CRM dashboard
           </h2>
-          <p className="text-gray-600">
+          <p className="text-gray-600 text-sm md:text-base">
             Manage your commercial flooring business with ease. Choose a section below to get started.
           </p>
         </div>
 
-        <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6 mb-6 md:mb-8">
           <Link href="/dashboard">
             <Card className="cursor-pointer hover:shadow-lg transition-shadow">
               <CardHeader>

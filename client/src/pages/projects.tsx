@@ -109,26 +109,26 @@ export default function Projects() {
     <div className="py-6">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-8">
         {/* Page Header */}
-        <div className="md:flex md:items-center md:justify-between">
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div className="flex-1 min-w-0">
-            <h2 className="text-2xl font-bold leading-7 text-gray-900 sm:text-3xl sm:truncate">
+            <h2 className="text-xl md:text-2xl lg:text-3xl font-bold leading-7 text-gray-900 truncate">
               Projects
             </h2>
-            <p className="mt-1 text-sm text-gray-500">
+            <p className="mt-1 text-xs md:text-sm text-gray-500">
               Track your sales opportunities and project pipeline.
             </p>
           </div>
-          <div className="mt-4 flex md:mt-0 md:ml-4">
+          <div className="flex">
             <Button onClick={() => {
               setEditingProject(null);
               setDialogOpen(true);
-            }}>
+            }} className="w-full md:w-auto">
               <Plus className="mr-2 h-4 w-4" />
               Add Project
             </Button>
             
             <Dialog open={dialogOpen} onOpenChange={handleDialogClose}>
-              <DialogContent className="sm:max-w-[600px]">
+              <DialogContent className="sm:max-w-[600px] w-[95vw] max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
                   <DialogTitle>{editingProject ? 'Edit Project' : 'Add New Project'}</DialogTitle>
                 </DialogHeader>
