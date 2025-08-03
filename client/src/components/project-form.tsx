@@ -34,7 +34,7 @@ export default function ProjectForm({ project, onSuccess }: ProjectFormProps) {
     defaultValues: {
       name: project?.name || "",
       clientId: project?.clientId || "",
-      status: project?.status || "lead",
+      status: project?.status || "budgeting",
       estimatedValue: project?.estimatedValue || "",
       description: project?.description || "",
       startDate: project?.startDate ? new Date(project.startDate).toISOString().split('T')[0] : "",
@@ -137,10 +137,11 @@ export default function ProjectForm({ project, onSuccess }: ProjectFormProps) {
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
-                    <SelectItem value="lead">Lead</SelectItem>
-                    <SelectItem value="proposal">Proposal</SelectItem>
+                    <SelectItem value="budgeting">Budgeting</SelectItem>
+                    <SelectItem value="bid_for_award">Bid for Award</SelectItem>
+                    <SelectItem value="bid_awaiting_response">Bid Awaiting Response</SelectItem>
+                    <SelectItem value="lost_bid">Lost Bid</SelectItem>
                     <SelectItem value="awarded">Awarded</SelectItem>
-                    <SelectItem value="complete">Complete</SelectItem>
                   </SelectContent>
                 </Select>
                 <FormMessage />
