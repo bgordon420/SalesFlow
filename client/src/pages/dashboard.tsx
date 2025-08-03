@@ -432,7 +432,12 @@ export default function Dashboard() {
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {/* Add New Client */}
               <button 
-                onClick={() => setIsClientDialogOpen(true)}
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  console.log('Add Client clicked');
+                  setIsClientDialogOpen(true);
+                }}
                 className="relative block w-full border-2 border-gray-300 border-dashed rounded-lg p-6 text-center hover:border-gray-400 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary cursor-pointer"
               >
                 <UserPlus className="text-gray-400 h-8 w-8 mx-auto mb-2" />
@@ -442,7 +447,12 @@ export default function Dashboard() {
 
               {/* Create Project */}
               <button 
-                onClick={() => setIsProjectDialogOpen(true)}
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  console.log('Create Project clicked');
+                  setIsProjectDialogOpen(true);
+                }}
                 className="relative block w-full border-2 border-gray-300 border-dashed rounded-lg p-6 text-center hover:border-gray-400 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary cursor-pointer"
               >
                 <Briefcase className="text-gray-400 h-8 w-8 mx-auto mb-2" />
@@ -452,7 +462,12 @@ export default function Dashboard() {
 
               {/* Log Communication */}
               <button 
-                onClick={() => setIsCommunicationDialogOpen(true)}
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  console.log('Log Communication clicked');
+                  setIsCommunicationDialogOpen(true);
+                }}
                 className="relative block w-full border-2 border-gray-300 border-dashed rounded-lg p-6 text-center hover:border-gray-400 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary cursor-pointer"
               >
                 <MessageSquare className="text-gray-400 h-8 w-8 mx-auto mb-2" />
