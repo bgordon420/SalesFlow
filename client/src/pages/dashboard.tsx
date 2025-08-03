@@ -188,7 +188,7 @@ export default function Dashboard() {
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div className="flex-1 min-w-0">
             <h2 className="text-xl md:text-2xl lg:text-3xl font-bold leading-7 text-gray-900 truncate">
-              Dashboard
+              Dashboard (Modal Version)
             </h2>
             <p className="mt-1 text-xs md:text-sm text-gray-500">
               Welcome back! Here's what's happening with your sales pipeline.
