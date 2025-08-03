@@ -51,6 +51,8 @@ export function ProjectMediaUpload({ onComplete }: ProjectMediaUploadProps) {
         const response = await apiRequest("POST", "/api/objects/upload");
         const { uploadURL, fileName } = response;
         
+        console.log("Upload response:", response);
+        
         // Upload file to object storage
         const uploadResponse = await fetch(uploadURL, {
           method: "PUT",
@@ -65,6 +67,9 @@ export function ProjectMediaUpload({ onComplete }: ProjectMediaUploadProps) {
         const category = uploadFile.type === 'photo' ? 'photo' : 
                         uploadFile.type === 'video' ? 'video' : 'other';
         
+        // Use the generated filename if available, otherwise use original filename
+        const actualFileName = fileName || uploadFile.file.name;
+        
         return await apiRequest("POST", "/api/documents", {
           name: uploadFile.file.name,
           description: description || `${uploadFile.type} from field`,
@@ -72,7 +77,7 @@ export function ProjectMediaUpload({ onComplete }: ProjectMediaUploadProps) {
           fileType: uploadFile.file.type,
           fileSize: uploadFile.file.size,
           fileName: uploadFile.file.name,
-          filePath: `/objects/uploads/${fileName}`, // Use the generated filename
+          filePath: `/objects/uploads/${actualFileName}`,
           projectId,
           isPublic: false,
           tags: ['field-upload', uploadFile.type]

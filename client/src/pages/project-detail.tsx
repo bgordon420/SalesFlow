@@ -4,10 +4,11 @@ import { MobileHeader } from "@/components/mobile/MobileHeader";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, Building2, Calendar, DollarSign, User } from "lucide-react";
+import { ArrowLeft, Building2, Calendar, DollarSign, User, FileText, Camera, Video } from "lucide-react";
 import { ProjectConversations } from "@/components/project-conversations";
 import { ProjectTeam } from "@/components/project-team";
 import { format } from "date-fns";
+import type { DocumentWithDetails } from "@shared/schema";
 
 interface ProjectDetailProps {
   params: { id: string };
@@ -18,6 +19,10 @@ export default function ProjectDetail({ params }: ProjectDetailProps) {
   
   const { data: project, isLoading } = useQuery({
     queryKey: ['/api/projects', params.id],
+  });
+
+  const { data: projectDocuments = [] } = useQuery<DocumentWithDetails[]>({
+    queryKey: ['/api/documents', { projectId: params.id }],
   });
 
   const getStatusColor = (status: string) => {
@@ -141,9 +146,63 @@ export default function ProjectDetail({ params }: ProjectDetailProps) {
           <ProjectTeam projectId={params.id} />
         </div>
 
-        {/* Conversations */}
-        <div className="lg:col-span-2">
+        {/* Conversations and Documents */}
+        <div className="lg:col-span-2 space-y-6">
           <ProjectConversations projectId={params.id} />
+          
+          {/* Project Documents */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <FileText className="h-5 w-5" />
+                Project Files & Media
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {projectDocuments.length === 0 ? (
+                <div className="text-center py-8">
+                  <FileText className="w-12 h-12 mx-auto mb-4 text-gray-300" />
+                  <p className="text-gray-500">No files uploaded yet</p>
+                  <p className="text-sm text-gray-400">Files uploaded from Field Tools will appear here</p>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {projectDocuments.map((doc) => (
+                    <div key={doc.id} className="flex items-center gap-3 p-3 border rounded-lg">
+                      <div className="flex-shrink-0">
+                        {doc.category === 'photo' ? (
+                          <Camera className="h-5 w-5 text-blue-500" />
+                        ) : doc.category === 'video' ? (
+                          <Video className="h-5 w-5 text-purple-500" />
+                        ) : (
+                          <FileText className="h-5 w-5 text-gray-500" />
+                        )}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="font-medium text-gray-900 truncate">{doc.name}</p>
+                        {doc.description && (
+                          <p className="text-sm text-gray-500 truncate">{doc.description}</p>
+                        )}
+                        <div className="flex items-center gap-2 mt-1">
+                          <Badge variant="secondary" className="text-xs">
+                            {doc.category}
+                          </Badge>
+                          <span className="text-xs text-gray-400">
+                            {format(new Date(doc.createdAt), 'MMM dd, yyyy')}
+                          </span>
+                        </div>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-sm text-gray-500">
+                          {(doc.fileSize / 1024 / 1024).toFixed(1)} MB
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
         </div>
       </div>
     </div>
