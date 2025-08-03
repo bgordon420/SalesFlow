@@ -21,8 +21,19 @@ export default function Clients() {
   const [editingClient, setEditingClient] = useState<Client | null>(null);
   const { toast } = useToast();
 
-  const { data: clients, isLoading } = useQuery({
-    queryKey: ["/api/clients", { search: searchQuery, category: categoryFilter }],
+  const { data: clients = [], isLoading } = useQuery<Client[]>({
+    queryKey: ["/api/clients", searchQuery, categoryFilter],
+    queryFn: () => {
+      const params = new URLSearchParams();
+      if (searchQuery) {
+        params.append("search", searchQuery);
+      }
+      if (categoryFilter && categoryFilter !== "all") {
+        params.append("category", categoryFilter);
+      }
+      const url = `/api/clients${params.toString() ? `?${params.toString()}` : ''}`;
+      return fetch(url).then(res => res.json());
+    },
   });
 
   const deleteClientMutation = useMutation({
@@ -76,9 +87,11 @@ export default function Clients() {
   const handleDialogClose = () => {
     setDialogOpen(false);
     setEditingClient(null);
+    // Force refresh of clients list
+    queryClient.invalidateQueries({ queryKey: ["/api/clients"] });
   };
 
-  const filteredClients = (clients || []).filter((client: Client) => {
+  const filteredClients = clients.filter((client: Client) => {
     const matchesSearch = !searchQuery || 
       client.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       client.contactPerson?.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -103,13 +116,15 @@ export default function Clients() {
             </p>
           </div>
           <div className="mt-4 flex md:mt-0 md:ml-4">
-            <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-              <DialogTrigger asChild>
-                <Button onClick={() => setEditingClient(null)}>
-                  <Plus className="mr-2 h-4 w-4" />
-                  Add Client
-                </Button>
-              </DialogTrigger>
+            <Button onClick={() => {
+              setEditingClient(null);
+              setDialogOpen(true);
+            }}>
+              <Plus className="mr-2 h-4 w-4" />
+              Add Client
+            </Button>
+            
+            <Dialog open={dialogOpen} onOpenChange={handleDialogClose}>
               <DialogContent className="sm:max-w-[600px]">
                 <DialogHeader>
                   <DialogTitle>{editingClient ? 'Edit Client' : 'Add New Client'}</DialogTitle>
@@ -176,7 +191,7 @@ export default function Clients() {
               <div className="text-center py-8">Loading clients...</div>
             ) : filteredClients.length === 0 ? (
               <div className="text-center py-8 text-gray-500">
-                {(clients || []).length === 0 ? "No clients found. Add your first client to get started." : "No clients match your search criteria."}
+                {clients.length === 0 ? "No clients found. Add your first client to get started." : "No clients match your search criteria."}
               </div>
             ) : (
               <div className="overflow-x-auto">
