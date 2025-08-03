@@ -8,6 +8,15 @@ FloorPro CRM is a customer relationship management system designed specifically 
 
 Preferred communication style: Simple, everyday language.
 
+## Recent Changes
+
+**Dashboard Quick Actions Modal Implementation (August 2025)**
+- Converted dashboard quick action buttons from page redirects to popup modal forms
+- Root path "/" now displays Dashboard with modal functionality as the homepage
+- Modal forms for Add Client, Create Project, and Log Communication with full validation
+- Improved user workflow - no page navigation required for common tasks
+- All forms submit via API with automatic cache refresh on successful completion
+
 ## System Architecture
 
 ### Frontend Architecture
