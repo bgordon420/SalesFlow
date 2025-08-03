@@ -20,7 +20,7 @@ export default function Projects() {
   const [editingProject, setEditingProject] = useState<ProjectWithClient | null>(null);
   const { toast } = useToast();
 
-  const { data: projects, isLoading } = useQuery({
+  const { data: projects = [], isLoading } = useQuery<ProjectWithClient[]>({
     queryKey: ["/api/projects", { status: statusFilter }],
   });
 
@@ -91,7 +91,7 @@ export default function Projects() {
     setEditingProject(null);
   };
 
-  const filteredProjects = (projects || []).filter((project: ProjectWithClient) => {
+  const filteredProjects = projects.filter((project: ProjectWithClient) => {
     return !statusFilter || statusFilter === "all" || project.status === statusFilter;
   });
 
@@ -109,7 +109,7 @@ export default function Projects() {
             </p>
           </div>
           <div className="mt-4 flex md:mt-0 md:ml-4">
-            <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+            <Dialog open={dialogOpen} onOpenChange={handleDialogClose}>
               <DialogTrigger asChild>
                 <Button onClick={() => setEditingProject(null)}>
                   <Plus className="mr-2 h-4 w-4" />
@@ -168,7 +168,7 @@ export default function Projects() {
               <div className="text-center py-8">Loading projects...</div>
             ) : filteredProjects.length === 0 ? (
               <div className="text-center py-8 text-gray-500">
-                {(projects || []).length === 0 ? "No projects found. Add your first project to get started." : "No projects match your filter criteria."}
+                {projects.length === 0 ? "No projects found. Add your first project to get started." : "No projects match your filter criteria."}
               </div>
             ) : (
               <div className="overflow-x-auto">
