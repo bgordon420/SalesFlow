@@ -1,0 +1,80 @@
+# FloorPro CRM
+
+## Overview
+
+FloorPro CRM is a customer relationship management system designed specifically for flooring professionals. The application helps manage clients, projects, communications, and business metrics through a comprehensive dashboard interface. It supports different client categories (general contractors, property managers, end users) and tracks project lifecycles from leads to completion.
+
+## User Preferences
+
+Preferred communication style: Simple, everyday language.
+
+## System Architecture
+
+### Frontend Architecture
+The frontend is built with React using TypeScript and implements a single-page application (SPA) architecture. The UI is constructed with shadcn/ui components built on Radix UI primitives, providing a consistent and accessible design system. TailwindCSS handles styling with a custom design token system for theming.
+
+**Key Patterns:**
+- React Hook Form with Zod validation for form management
+- TanStack Query for server state management and caching
+- Wouter for lightweight client-side routing
+- Component composition pattern using shadcn/ui components
+
+### Backend Architecture
+The backend follows a RESTful API design using Express.js with TypeScript. The server implements a layered architecture separating routing, storage abstraction, and business logic.
+
+**Current Implementation:**
+- In-memory storage with an interface-based storage abstraction (IStorage)
+- Centralized error handling middleware
+- Request/response logging middleware
+- CRUD operations for clients, projects, and communications
+
+**Database Schema Design:**
+- **Clients**: Core entity with categories (general_contractor, property_manager, end_user)
+- **Projects**: Linked to clients with status tracking (lead, proposal, awarded, complete)
+- **Communications**: Activity tracking linked to clients and optionally projects
+
+### Data Management
+The application uses Drizzle ORM configured for PostgreSQL with schema definitions in TypeScript. The current storage implementation uses in-memory data structures but can be easily swapped for database persistence through the IStorage interface.
+
+**Schema Validation:**
+- Zod schemas derived from Drizzle table definitions
+- Runtime validation for API requests
+- Type-safe data handling throughout the application
+
+### State Management
+Client-side state is managed through TanStack Query for server state and React's built-in state management for UI state. The query client is configured with specific caching strategies and error handling patterns.
+
+### Development Environment
+The project uses Vite for development and build tooling with hot module replacement. The build process compiles both frontend and backend code, with the frontend building to static assets and the backend bundling with esbuild.
+
+## External Dependencies
+
+### UI Framework
+- **Radix UI**: Provides accessible, unstyled UI primitives
+- **shadcn/ui**: Pre-built component library built on Radix UI
+- **TailwindCSS**: Utility-first CSS framework with custom design tokens
+- **Lucide React**: Icon library for consistent iconography
+
+### Data Management
+- **Drizzle ORM**: Type-safe database toolkit configured for PostgreSQL
+- **Drizzle Kit**: Database migration and schema management tools
+- **@neondatabase/serverless**: PostgreSQL database driver for serverless environments
+
+### Form Handling
+- **React Hook Form**: Performant form library with minimal re-renders
+- **Zod**: Schema validation library for runtime type checking
+- **@hookform/resolvers**: Integration between React Hook Form and Zod
+
+### Development Tools
+- **Vite**: Build tool and development server
+- **TypeScript**: Static type checking and enhanced developer experience
+- **esbuild**: Fast JavaScript bundler for production builds
+
+### Query Management
+- **TanStack Query**: Server state management with caching, synchronization, and background updates
+
+### Routing
+- **Wouter**: Lightweight client-side routing library
+
+### Date Handling
+- **date-fns**: Modern JavaScript date utility library

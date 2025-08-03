@@ -1,0 +1,123 @@
+import { Link, useLocation } from "wouter";
+import { HardHat, BarChart3, Users, Briefcase, MessageSquare, FileBarChart } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Menu, X } from "lucide-react";
+
+const navigation = [
+  { name: "Dashboard", href: "/", icon: BarChart3 },
+  { name: "Clients", href: "/clients", icon: Users },
+  { name: "Projects", href: "/projects", icon: Briefcase },
+  { name: "Communications", href: "/communications", icon: MessageSquare },
+  { name: "Reports", href: "/reports", icon: FileBarChart },
+];
+
+export default function Sidebar() {
+  const [location] = useLocation();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  return (
+    <>
+      {/* Mobile menu button */}
+      <div className="sticky top-0 z-10 md:hidden pl-1 pt-1 sm:pl-3 sm:pt-3 bg-gray-50">
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={() => setMobileMenuOpen(true)}
+          className="h-12 w-12"
+        >
+          <Menu className="h-6 w-6" />
+        </Button>
+      </div>
+
+      {/* Desktop sidebar */}
+      <div className="hidden md:flex md:w-64 md:flex-col md:fixed md:inset-y-0">
+        <div className="flex-1 flex flex-col min-h-0 bg-white border-r border-gray-200">
+          <div className="flex items-center h-16 flex-shrink-0 px-4 bg-primary">
+            <HardHat className="text-white text-xl mr-3" />
+            <h1 className="text-white text-lg font-semibold">FloorPro CRM</h1>
+          </div>
+          <div className="flex-1 flex flex-col overflow-y-auto">
+            <nav className="flex-1 px-2 py-4 space-y-1">
+              {navigation.map((item) => {
+                const isActive = location === item.href;
+                return (
+                  <Link key={item.name} href={item.href}>
+                    <div
+                      className={cn(
+                        "group flex items-center px-2 py-2 text-sm font-medium rounded-md cursor-pointer",
+                        isActive
+                          ? "bg-primary/10 text-primary border-r-2 border-primary"
+                          : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
+                      )}
+                    >
+                      <item.icon
+                        className={cn(
+                          "mr-3 text-sm",
+                          isActive ? "text-primary" : "text-gray-400"
+                        )}
+                      />
+                      {item.name}
+                    </div>
+                  </Link>
+                );
+              })}
+            </nav>
+          </div>
+        </div>
+      </div>
+
+      {/* Mobile menu */}
+      {mobileMenuOpen && (
+        <div className="fixed inset-0 flex z-40 md:hidden">
+          <div className="fixed inset-0 bg-gray-600 bg-opacity-75" onClick={() => setMobileMenuOpen(false)} />
+          <div className="relative flex-1 flex flex-col max-w-xs w-full bg-white">
+            <div className="absolute top-0 right-0 -mr-12 pt-2">
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => setMobileMenuOpen(false)}
+                className="text-white"
+              >
+                <X className="h-6 w-6" />
+              </Button>
+            </div>
+            <div className="flex-1 h-0 pt-5 pb-4 overflow-y-auto">
+              <div className="flex-shrink-0 flex items-center px-4">
+                <HardHat className="text-primary text-xl mr-3" />
+                <h1 className="text-primary text-lg font-semibold">FloorPro CRM</h1>
+              </div>
+              <nav className="mt-5 px-2 space-y-1">
+                {navigation.map((item) => {
+                  const isActive = location === item.href;
+                  return (
+                    <Link key={item.name} href={item.href}>
+                      <div
+                        className={cn(
+                          "group flex items-center px-2 py-2 text-base font-medium rounded-md cursor-pointer",
+                          isActive
+                            ? "bg-primary/10 text-primary"
+                            : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
+                        )}
+                        onClick={() => setMobileMenuOpen(false)}
+                      >
+                        <item.icon
+                          className={cn(
+                            "mr-4 text-lg",
+                            isActive ? "text-primary" : "text-gray-400"
+                          )}
+                        />
+                        {item.name}
+                      </div>
+                    </Link>
+                  );
+                })}
+              </nav>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
