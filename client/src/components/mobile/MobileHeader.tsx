@@ -6,11 +6,13 @@ import { Input } from "@/components/ui/input";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useAuth } from "@/hooks/useAuth";
 import { cn } from "@/lib/utils";
+import { GlobalSearch } from "@/components/GlobalSearch";
 
 interface MobileHeaderProps {
   title: string;
   onMenuClick?: () => void;
   showSearch?: boolean;
+  showGlobalSearch?: boolean;
   showBack?: boolean;
   onBackClick?: () => void;
   onSearchChange?: (value: string) => void;
@@ -22,6 +24,7 @@ export function MobileHeader({
   title, 
   onMenuClick, 
   showSearch = false,
+  showGlobalSearch = false,
   showBack = false,
   onBackClick,
   onSearchChange,
@@ -102,10 +105,10 @@ export function MobileHeader({
 
           {/* User avatar */}
           <Button variant="ghost" size="sm" className="p-2">
-            {user && 'profileImageUrl' in user && user.profileImageUrl ? (
+            {user && user.profileImageUrl ? (
               <img
                 src={user.profileImageUrl}
-                alt={('firstName' in user && user.firstName) || "User"}
+                alt={user.firstName || "User"}
                 className="h-6 w-6 rounded-full object-cover"
               />
             ) : (
@@ -118,17 +121,21 @@ export function MobileHeader({
       {/* Mobile search bar */}
       {showMobileSearch && showSearch && (
         <div className="px-4 pb-3">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-            <Input
-              type="text"
-              placeholder={searchPlaceholder}
-              value={searchValue || ""}
-              onChange={(e) => onSearchChange?.(e.target.value)}
-              className="pl-10 pr-4"
-              autoFocus
-            />
-          </div>
+          {showGlobalSearch ? (
+            <GlobalSearch placeholder="Search clients and projects..." />
+          ) : (
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+              <Input
+                type="text"
+                placeholder={searchPlaceholder}
+                value={searchValue || ""}
+                onChange={(e) => onSearchChange?.(e.target.value)}
+                className="pl-10 pr-4"
+                autoFocus
+              />
+            </div>
+          )}
         </div>
       )}
     </div>

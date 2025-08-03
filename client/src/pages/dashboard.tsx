@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { MobileHeader } from "@/components/mobile/MobileHeader";
+import { DesktopSearch } from "@/components/DesktopSearch";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Users, Briefcase, DollarSign, Trophy, Download, Plus, UserPlus, Building, MessageSquare, BarChart3, Bell, Clock, AlertCircle } from "lucide-react";
@@ -91,7 +92,7 @@ export default function Dashboard() {
 
   return (
     <div className="py-6">
-      <MobileHeader title="Dashboard" showBack={false} />
+      <MobileHeader title="Dashboard" showBack={false} showSearch={true} showGlobalSearch={true} />
       <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-8">
         {/* Page Header */}
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
@@ -104,6 +105,9 @@ export default function Dashboard() {
             </p>
           </div>
           <div className="flex flex-col sm:flex-row gap-2 sm:gap-3">
+            <div className="hidden md:block">
+              <DesktopSearch />
+            </div>
             <Button variant="outline" onClick={handleExportClients} className="w-full sm:w-auto text-sm">
               <Download className="mr-2 h-3 w-3 sm:h-4 sm:w-4" />
               Export
