@@ -188,7 +188,7 @@ export default function Dashboard() {
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div className="flex-1 min-w-0">
             <h2 className="text-xl md:text-2xl lg:text-3xl font-bold leading-7 text-gray-900 truncate">
-              Dashboard (Modal Version)
+              Dashboard
             </h2>
             <p className="mt-1 text-xs md:text-sm text-gray-500">
               Welcome back! Here's what's happening with your sales pipeline.
@@ -432,12 +432,7 @@ export default function Dashboard() {
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {/* Add New Client */}
               <button 
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  console.log('Add Client clicked');
-                  setIsClientDialogOpen(true);
-                }}
+                onClick={() => setIsClientDialogOpen(true)}
                 className="relative block w-full border-2 border-gray-300 border-dashed rounded-lg p-6 text-center hover:border-gray-400 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary cursor-pointer"
               >
                 <UserPlus className="text-gray-400 h-8 w-8 mx-auto mb-2" />
@@ -447,12 +442,7 @@ export default function Dashboard() {
 
               {/* Create Project */}
               <button 
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  console.log('Create Project clicked');
-                  setIsProjectDialogOpen(true);
-                }}
+                onClick={() => setIsProjectDialogOpen(true)}
                 className="relative block w-full border-2 border-gray-300 border-dashed rounded-lg p-6 text-center hover:border-gray-400 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary cursor-pointer"
               >
                 <Briefcase className="text-gray-400 h-8 w-8 mx-auto mb-2" />
@@ -462,12 +452,7 @@ export default function Dashboard() {
 
               {/* Log Communication */}
               <button 
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  console.log('Log Communication clicked');
-                  setIsCommunicationDialogOpen(true);
-                }}
+                onClick={() => setIsCommunicationDialogOpen(true)}
                 className="relative block w-full border-2 border-gray-300 border-dashed rounded-lg p-6 text-center hover:border-gray-400 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary cursor-pointer"
               >
                 <MessageSquare className="text-gray-400 h-8 w-8 mx-auto mb-2" />
