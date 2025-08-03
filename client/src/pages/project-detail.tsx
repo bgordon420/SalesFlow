@@ -22,7 +22,8 @@ export default function ProjectDetail({ params }: ProjectDetailProps) {
   });
 
   const { data: projectDocuments = [] } = useQuery<DocumentWithDetails[]>({
-    queryKey: ['/api/documents', { projectId: params.id }],
+    queryKey: ['/api/documents', 'project', params.id],
+    queryFn: () => fetch(`/api/documents?projectId=${params.id}`).then(res => res.json()),
   });
 
   const getStatusColor = (status: string) => {
