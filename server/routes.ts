@@ -181,13 +181,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Object storage routes for file uploads
-  app.post("/api/objects/upload", async (req, res) => {
+  // Object storage routes for file uploads  
+  app.post("/api/objects/upload", isAuthenticated, async (req, res) => {
     try {
-      // For now, return a mock upload URL since we're using in-memory storage
-      // In production with real object storage, this would generate a presigned URL
-      const uploadURL = `https://storage.googleapis.com/mock-bucket/uploads/${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
-      res.json({ uploadURL });
+      // Generate a unique filename for the upload
+      const fileName = `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+      const uploadURL = `https://storage.googleapis.com/mock-bucket/uploads/${fileName}`;
+      res.json({ uploadURL, fileName });
     } catch (error) {
       res.status(500).json({ message: "Failed to generate upload URL" });
     }
@@ -213,12 +213,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/documents", async (req, res) => {
+  app.post("/api/documents", isAuthenticated, async (req, res) => {
     try {
-      const validatedData = req.body; // We'll add proper validation schema later
+      const userId = req.user?.claims?.sub;
+      const validatedData = {
+        ...req.body,
+        uploadedBy: userId, // Set the current user as uploader
+      };
+      
       const document = await storage.createDocument(validatedData);
       res.status(201).json(document);
     } catch (error) {
+      console.error("Error creating document:", error);
       res.status(500).json({ message: "Failed to create document" });
     }
   });

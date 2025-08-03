@@ -47,9 +47,9 @@ export function ProjectMediaUpload({ onComplete }: ProjectMediaUploadProps) {
       description: string; 
     }) => {
       const uploadPromises = files.map(async (uploadFile) => {
-        // Get upload URL
+        // Get upload URL and filename
         const response = await apiRequest("POST", "/api/objects/upload");
-        const uploadURL = response.uploadURL;
+        const { uploadURL, fileName } = response;
         
         // Upload file to object storage
         const uploadResponse = await fetch(uploadURL, {
@@ -72,7 +72,7 @@ export function ProjectMediaUpload({ onComplete }: ProjectMediaUploadProps) {
           fileType: uploadFile.file.type,
           fileSize: uploadFile.file.size,
           fileName: uploadFile.file.name,
-          filePath: uploadURL,
+          filePath: `/objects/uploads/${fileName}`, // Use the generated filename
           projectId,
           isPublic: false,
           tags: ['field-upload', uploadFile.type]
