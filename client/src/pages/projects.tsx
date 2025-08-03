@@ -111,7 +111,10 @@ export default function Projects() {
           <div className="mt-4 flex md:mt-0 md:ml-4">
             <Dialog open={dialogOpen} onOpenChange={handleDialogClose}>
               <DialogTrigger asChild>
-                <Button onClick={() => setEditingProject(null)}>
+                <Button onClick={() => {
+                  setEditingProject(null);
+                  setDialogOpen(true);
+                }}>
                   <Plus className="mr-2 h-4 w-4" />
                   Add Project
                 </Button>
