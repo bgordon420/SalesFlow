@@ -557,10 +557,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const objectStorageService = new ObjectStorageService();
-      const objectPath = await objectStorageService.trySetObjectEntityAclPolicy(
-        documentUrl,
-        userId
-      );
+      const objectPath = objectStorageService.normalizeObjectEntityPath(documentUrl);
 
       const validatedData = insertDocumentSchema.parse({
         name,
