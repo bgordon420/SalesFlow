@@ -44,11 +44,7 @@ export default function Documents() {
 
   // Fetch documents based on filters
   const { data: documents = [], isLoading } = useQuery<DocumentWithDetails[]>({
-    queryKey: ["/api/documents", { 
-      search: searchTerm || undefined,
-      clientId: selectedClientId || undefined,
-      projectId: selectedProjectId || undefined
-    }],
+    queryKey: ["/api/documents", searchTerm, selectedClientId, selectedProjectId],
     enabled: true,
   });
 

@@ -472,11 +472,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { clientId, projectId, search } = req.query;
       
       let documents;
-      if (search) {
+      if (search && search !== "undefined") {
         documents = await storage.searchDocuments(search as string);
-      } else if (clientId) {
+      } else if (clientId && clientId !== "all" && clientId !== "undefined") {
         documents = await storage.getDocumentsByClient(clientId as string);
-      } else if (projectId) {
+      } else if (projectId && projectId !== "all" && projectId !== "undefined") {
         documents = await storage.getDocumentsByProject(projectId as string);
       } else {
         documents = await storage.getDocuments();
