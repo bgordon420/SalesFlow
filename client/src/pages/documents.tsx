@@ -44,7 +44,20 @@ export default function Documents() {
 
   // Fetch documents based on filters
   const { data: documents = [], isLoading } = useQuery<DocumentWithDetails[]>({
-    queryKey: ["/api/documents", searchTerm, selectedClientId, selectedProjectId],
+    queryKey: ["/api/documents", { searchTerm, selectedClientId, selectedProjectId }],
+    queryFn: async () => {
+      const params = new URLSearchParams();
+      if (searchTerm && searchTerm !== "") params.append("search", searchTerm);
+      if (selectedClientId && selectedClientId !== "all") params.append("clientId", selectedClientId);
+      if (selectedProjectId && selectedProjectId !== "all") params.append("projectId", selectedProjectId);
+      
+      const queryString = params.toString();
+      const url = queryString ? `/api/documents?${queryString}` : "/api/documents";
+      
+      const res = await fetch(url, { credentials: "include" });
+      if (!res.ok) throw new Error(`${res.status}: ${res.statusText}`);
+      return res.json();
+    },
     enabled: true,
   });
 
