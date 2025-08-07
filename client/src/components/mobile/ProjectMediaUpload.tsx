@@ -68,25 +68,22 @@ export function ProjectMediaUpload({ onComplete }: ProjectMediaUploadProps) {
         const category = uploadFile.type === 'photo' ? 'photo' : 
                         uploadFile.type === 'video' ? 'video' : 'other';
         
-        console.log("Saving document with upload URL:", uploadURL);
+        console.log("Finalizing document upload with URL:", uploadURL);
         
-        // Create the document with a placeholder path first, then update with actual URL
+        // Finalize the upload and set ACL policy
         const documentData = {
+          documentUrl: uploadURL,
           name: uploadFile.file.name,
           description: description || `${uploadFile.type} from field`,
           category,
           fileType: uploadFile.file.type,
           fileSize: uploadFile.file.size,
-          fileName: uploadFile.file.name,
-          filePath: uploadURL, // Store the actual upload URL
           projectId,
-          isPublic: false,
-          tags: ['field-upload', uploadFile.type]
         };
         
         console.log("Document data being sent:", documentData);
         
-        const docResponse = await apiRequest("POST", "/api/documents", documentData);
+        const docResponse = await apiRequest("PUT", "/api/documents/finalize-upload", documentData);
         return await docResponse.json();
       });
 

@@ -184,7 +184,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Object storage routes for file uploads  
   app.post("/api/objects/upload", isAuthenticated, async (req, res) => {
     try {
-      const { ObjectStorageService } = await import("./objectStorage");
       const objectStorageService = new ObjectStorageService();
       const uploadURL = await objectStorageService.getObjectEntityUploadURL();
       res.json({ uploadURL });
@@ -215,35 +214,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Serve uploaded files from object storage
-  app.get("/objects/*", isAuthenticated, async (req, res) => {
-    try {
-      const { ObjectStorageService, ObjectNotFoundError } = await import("./objectStorage");
-      const { ObjectPermission } = await import("./objectAcl");
-      
-      const userId = (req.user as any)?.claims?.sub;
-      const objectStorageService = new ObjectStorageService();
-      
-      const objectFile = await objectStorageService.getObjectEntityFile(req.path);
-      const canAccess = await objectStorageService.canAccessObjectEntity({
-        objectFile,
-        userId: userId,
-      });
-      
-      if (!canAccess) {
-        return res.sendStatus(401);
-      }
-      
-      objectStorageService.downloadObject(objectFile, res);
-    } catch (error) {
-      console.error("Error accessing object:", error);
-      const { ObjectNotFoundError } = await import("./objectStorage");
-      if (error instanceof ObjectNotFoundError) {
-        return res.sendStatus(404);
-      }
-      return res.sendStatus(500);
-    }
-  });
+
 
   app.delete("/api/documents/:id", isAuthenticated, async (req, res) => {
     try {
@@ -574,40 +545,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Object storage routes for document uploads
-  app.post("/api/documents/upload-url", isAuthenticated, async (req, res) => {
-    try {
-      const objectStorageService = new ObjectStorageService();
-      const uploadURL = await objectStorageService.getObjectEntityUploadURL();
-      res.json({ uploadURL });
-    } catch (error) {
-      console.error("Error generating upload URL:", error);
-      res.status(500).json({ message: "Failed to generate upload URL" });
-    }
-  });
-
-  app.get("/objects/:objectPath(*)", isAuthenticated, async (req: any, res) => {
-    const userId = req.user?.claims?.sub;
-    const objectStorageService = new ObjectStorageService();
-    try {
-      const objectFile = await objectStorageService.getObjectEntityFile(req.path);
-      const canAccess = await objectStorageService.canAccessObjectEntity({
-        objectFile,
-        userId: userId,
-      });
-      if (!canAccess) {
-        return res.sendStatus(401);
-      }
-      objectStorageService.downloadObject(objectFile, res);
-    } catch (error) {
-      console.error("Error checking object access:", error);
-      if (error instanceof ObjectNotFoundError) {
-        return res.sendStatus(404);
-      }
-      return res.sendStatus(500);
-    }
-  });
-
+  // Finalize document upload after file is uploaded to object storage
   app.put("/api/documents/finalize-upload", isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
@@ -620,10 +558,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const objectStorageService = new ObjectStorageService();
       const objectPath = await objectStorageService.trySetObjectEntityAclPolicy(
         documentUrl,
-        {
-          owner: userId,
-          visibility: "private" as any
-        }
+        userId
       );
 
       const validatedData = insertDocumentSchema.parse({
@@ -646,6 +581,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Invalid document data", errors: error.errors });
       }
       res.status(500).json({ message: "Failed to finalize upload" });
+    }
+  });
+
+  // Serve uploaded files from object storage
+  app.get("/objects/:objectPath(*)", isAuthenticated, async (req: any, res) => {
+    const userId = req.user?.claims?.sub;
+    const objectStorageService = new ObjectStorageService();
+    try {
+      const objectFile = await objectStorageService.getObjectEntityFile(req.path);
+      const canAccess = await objectStorageService.canAccessObjectEntity({
+        objectFile,
+        userId: userId,
+      });
+      if (!canAccess) {
+        return res.sendStatus(401);
+      }
+      objectStorageService.downloadObject(objectFile, res);
+    } catch (error) {
+      console.error("Error checking object access:", error);
+      if (error instanceof ObjectNotFoundError) {
+        return res.sendStatus(404);
+      }
+      return res.sendStatus(500);
     }
   });
 
