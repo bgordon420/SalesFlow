@@ -488,6 +488,43 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Finalize document upload after file is uploaded to object storage - MUST be before :id route
+  app.put("/api/documents/finalize-upload", isAuthenticated, async (req: any, res) => {
+    try {
+      console.log("Finalize upload called with body:", req.body);
+      const userId = req.user.claims.sub;
+      const { documentUrl, name, description, category, clientId, projectId, fileType, fileSize } = req.body;
+      
+      if (!documentUrl || !name) {
+        return res.status(400).json({ message: "Document URL and name are required" });
+      }
+
+      const objectStorageService = new ObjectStorageService();
+      const objectPath = objectStorageService.normalizeObjectEntityPath(documentUrl);
+
+      const validatedData = insertDocumentSchema.parse({
+        name,
+        description,
+        category,
+        clientId: clientId || null,
+        projectId: projectId || null,
+        filePath: objectPath,
+        fileType: fileType || "application/octet-stream",
+        fileSize: fileSize || 0,
+        uploadedBy: userId,
+      });
+
+      const document = await storage.createDocument(validatedData);
+      res.status(201).json(document);
+    } catch (error) {
+      console.error("Error finalizing document upload:", error);
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Invalid document data", errors: error.errors });
+      }
+      res.status(500).json({ message: "Failed to finalize upload" });
+    }
+  });
+
   app.get("/api/documents/:id", isAuthenticated, async (req, res) => {
     try {
       const document = await storage.getDocument(req.params.id);
@@ -545,42 +582,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Finalize document upload after file is uploaded to object storage
-  app.put("/api/documents/finalize-upload", isAuthenticated, async (req: any, res) => {
-    try {
-      console.log("Finalize upload called with body:", req.body);
-      const userId = req.user.claims.sub;
-      const { documentUrl, name, description, category, clientId, projectId, fileType, fileSize } = req.body;
-      
-      if (!documentUrl || !name) {
-        return res.status(400).json({ message: "Document URL and name are required" });
-      }
 
-      const objectStorageService = new ObjectStorageService();
-      const objectPath = objectStorageService.normalizeObjectEntityPath(documentUrl);
-
-      const validatedData = insertDocumentSchema.parse({
-        name,
-        description,
-        category,
-        clientId: clientId || null,
-        projectId: projectId || null,
-        filePath: objectPath,
-        fileType: fileType || "application/octet-stream",
-        fileSize: fileSize || 0,
-        uploadedBy: userId,
-      });
-
-      const document = await storage.createDocument(validatedData);
-      res.status(201).json(document);
-    } catch (error) {
-      console.error("Error finalizing document upload:", error);
-      if (error instanceof z.ZodError) {
-        return res.status(400).json({ message: "Invalid document data", errors: error.errors });
-      }
-      res.status(500).json({ message: "Failed to finalize upload" });
-    }
-  });
 
   // Test route to verify route registration
   app.get("/api/test-route", (req, res) => {
