@@ -8,6 +8,7 @@ import {
   users,
   projectConversations,
   projectTeamMembers,
+  folders,
   documents,
   clientNotes,
   followUpReminders,
@@ -30,6 +31,9 @@ import type {
   InsertProjectTeamMember,
   ProjectConversationWithUser,
   ProjectWithDetails,
+  Folder,
+  InsertFolder,
+  FolderWithDetails,
   Document,
   InsertDocument,
   DocumentWithDetails,
@@ -403,6 +407,220 @@ export class DatabaseStorage implements IStorage {
         )
       );
     return (result.rowCount ?? 0) > 0;
+  }
+
+  // Folder operations
+  async getFolders(): Promise<FolderWithDetails[]> {
+    try {
+      const folderList = await db
+        .select()
+        .from(folders)
+        .leftJoin(clients, eq(folders.clientId, clients.id))
+        .leftJoin(projects, eq(folders.projectId, projects.id))
+        .innerJoin(users, eq(folders.createdBy, users.id))
+        .orderBy(folders.name);
+      
+      return folderList.map(row => ({
+        ...row.folders,
+        client: row.clients || undefined,
+        project: row.projects || undefined,
+        createdByUser: row.users
+      }));
+    } catch (error) {
+      console.error("Error fetching folders:", error);
+      return [];
+    }
+  }
+
+  async getFolder(id: string): Promise<FolderWithDetails | undefined> {
+    try {
+      const result = await db
+        .select()
+        .from(folders)
+        .leftJoin(clients, eq(folders.clientId, clients.id))
+        .leftJoin(projects, eq(folders.projectId, projects.id))
+        .innerJoin(users, eq(folders.createdBy, users.id))
+        .where(eq(folders.id, id))
+        .limit(1);
+      
+      if (result.length === 0) return undefined;
+      
+      const row = result[0];
+      return {
+        ...row.folders,
+        client: row.clients || undefined,
+        project: row.projects || undefined,
+        createdByUser: row.users
+      };
+    } catch (error) {
+      console.error("Error fetching folder:", error);
+      return undefined;
+    }
+  }
+
+  async getFoldersByParent(parentId: string | null): Promise<FolderWithDetails[]> {
+    try {
+      const condition = parentId ? eq(folders.parentId, parentId) : sql`${folders.parentId} IS NULL`;
+      
+      const folderList = await db
+        .select()
+        .from(folders)
+        .leftJoin(clients, eq(folders.clientId, clients.id))
+        .leftJoin(projects, eq(folders.projectId, projects.id))
+        .innerJoin(users, eq(folders.createdBy, users.id))
+        .where(condition)
+        .orderBy(folders.name);
+      
+      return folderList.map(row => ({
+        ...row.folders,
+        client: row.clients || undefined,
+        project: row.projects || undefined,
+        createdByUser: row.users
+      }));
+    } catch (error) {
+      console.error("Error fetching folders by parent:", error);
+      return [];
+    }
+  }
+
+  async getFoldersByClient(clientId: string): Promise<FolderWithDetails[]> {
+    try {
+      const folderList = await db
+        .select()
+        .from(folders)
+        .leftJoin(clients, eq(folders.clientId, clients.id))
+        .leftJoin(projects, eq(folders.projectId, projects.id))
+        .innerJoin(users, eq(folders.createdBy, users.id))
+        .where(eq(folders.clientId, clientId))
+        .orderBy(folders.name);
+      
+      return folderList.map(row => ({
+        ...row.folders,
+        client: row.clients || undefined,
+        project: row.projects || undefined,
+        createdByUser: row.users
+      }));
+    } catch (error) {
+      console.error("Error fetching folders by client:", error);
+      return [];
+    }
+  }
+
+  async getFoldersByProject(projectId: string): Promise<FolderWithDetails[]> {
+    try {
+      const folderList = await db
+        .select()
+        .from(folders)
+        .leftJoin(clients, eq(folders.clientId, clients.id))
+        .leftJoin(projects, eq(folders.projectId, projects.id))
+        .innerJoin(users, eq(folders.createdBy, users.id))
+        .where(eq(folders.projectId, projectId))
+        .orderBy(folders.name);
+      
+      return folderList.map(row => ({
+        ...row.folders,
+        client: row.clients || undefined,
+        project: row.projects || undefined,
+        createdByUser: row.users
+      }));
+    } catch (error) {
+      console.error("Error fetching folders by project:", error);
+      return [];
+    }
+  }
+
+  async createFolder(folder: InsertFolder): Promise<Folder> {
+    try {
+      const [newFolder] = await db
+        .insert(folders)
+        .values({
+          id: randomUUID(),
+          ...folder,
+        })
+        .returning();
+      return newFolder;
+    } catch (error) {
+      console.error("Error creating folder:", error);
+      throw error;
+    }
+  }
+
+  async updateFolder(id: string, folder: Partial<InsertFolder>): Promise<Folder | undefined> {
+    try {
+      const [updatedFolder] = await db
+        .update(folders)
+        .set({ ...folder, updatedAt: new Date() })
+        .where(eq(folders.id, id))
+        .returning();
+      return updatedFolder;
+    } catch (error) {
+      console.error("Error updating folder:", error);
+      return undefined;
+    }
+  }
+
+  async deleteFolder(id: string): Promise<boolean> {
+    try {
+      const result = await db
+        .delete(folders)
+        .where(eq(folders.id, id));
+      return (result.rowCount ?? 0) > 0;
+    } catch (error) {
+      console.error("Error deleting folder:", error);
+      return false;
+    }
+  }
+
+  async searchFolders(query: string): Promise<FolderWithDetails[]> {
+    try {
+      const folderList = await db
+        .select()
+        .from(folders)
+        .leftJoin(clients, eq(folders.clientId, clients.id))
+        .leftJoin(projects, eq(folders.projectId, projects.id))
+        .innerJoin(users, eq(folders.createdBy, users.id))
+        .where(
+          like(folders.name, `%${query}%`)
+        )
+        .orderBy(folders.name);
+      
+      return folderList.map(row => ({
+        ...row.folders,
+        client: row.clients || undefined,
+        project: row.projects || undefined,
+        createdByUser: row.users
+      }));
+    } catch (error) {
+      console.error("Error searching folders:", error);
+      return [];
+    }
+  }
+
+  async getDocumentsByFolder(folderId: string | null): Promise<DocumentWithDetails[]> {
+    try {
+      const condition = folderId ? eq(documents.folderId, folderId) : sql`${documents.folderId} IS NULL`;
+      
+      const docs = await db
+        .select()
+        .from(documents)
+        .leftJoin(folders, eq(documents.folderId, folders.id))
+        .leftJoin(clients, eq(documents.clientId, clients.id))
+        .leftJoin(projects, eq(documents.projectId, projects.id))
+        .innerJoin(users, eq(documents.uploadedBy, users.id))
+        .where(condition)
+        .orderBy(documents.name);
+      
+      return docs.map(row => ({
+        ...row.documents,
+        folder: row.folders || undefined,
+        client: row.clients || undefined,
+        project: row.projects || undefined,
+        uploadedByUser: row.users
+      }));
+    } catch (error) {
+      console.error("Error fetching documents by folder:", error);
+      return [];
+    }
   }
 
   // Document operations

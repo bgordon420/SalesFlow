@@ -81,6 +81,20 @@ export const projectConversations = pgTable("project_conversations", {
 });
 
 // Document management for projects and clients
+// Folders for organizing documents
+export const folders = pgTable("folders", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: text("name").notNull(),
+  description: text("description"),
+  parentId: varchar("parent_id").references(() => folders.id), // null for root folders
+  clientId: varchar("client_id").references(() => clients.id),
+  projectId: varchar("project_id").references(() => projects.id),
+  createdBy: varchar("created_by").notNull().references(() => users.id),
+  color: varchar("color").default("#3b82f6"), // Hex color for folder display
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
 export const documents = pgTable("documents", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   name: text("name").notNull(),
@@ -90,6 +104,7 @@ export const documents = pgTable("documents", {
   fileSize: integer("file_size").notNull(), // File size in bytes
   fileName: varchar("file_name").notNull(), // Original filename
   filePath: varchar("file_path").notNull(), // Object storage path
+  folderId: varchar("folder_id").references(() => folders.id), // null for root level
   clientId: varchar("client_id").references(() => clients.id),
   projectId: varchar("project_id").references(() => projects.id),
   uploadedBy: varchar("uploaded_by").notNull().references(() => users.id),
@@ -178,12 +193,14 @@ export const projectsRelations = relations(projects, ({ one, many }) => ({
   conversations: many(projectConversations),
   teamMembers: many(projectTeamMembers),
   documents: many(documents),
+  folders: many(folders),
 }));
 
 export const clientsRelations = relations(clients, ({ many, one }) => ({
   projects: many(projects),
   communications: many(communications),
   documents: many(documents),
+  folders: many(folders),
   notes: many(clientNotes),
   reminders: many(followUpReminders),
   preferences: one(clientPreferences, {
@@ -225,7 +242,35 @@ export const projectTeamMembersRelations = relations(projectTeamMembers, ({ one 
   }),
 }));
 
+export const foldersRelations = relations(folders, ({ one, many }) => ({
+  parent: one(folders, {
+    fields: [folders.parentId],
+    references: [folders.id],
+    relationName: "parentFolder"
+  }),
+  children: many(folders, {
+    relationName: "parentFolder"
+  }),
+  documents: many(documents),
+  client: one(clients, {
+    fields: [folders.clientId],
+    references: [clients.id],
+  }),
+  project: one(projects, {
+    fields: [folders.projectId],
+    references: [projects.id],
+  }),
+  createdByUser: one(users, {
+    fields: [folders.createdBy],
+    references: [users.id],
+  }),
+}));
+
 export const documentsRelations = relations(documents, ({ one }) => ({
+  folder: one(folders, {
+    fields: [documents.folderId],
+    references: [folders.id],
+  }),
   client: one(clients, {
     fields: [documents.clientId],
     references: [clients.id],
@@ -311,6 +356,12 @@ export const insertProjectTeamMemberSchema = createInsertSchema(projectTeamMembe
   addedAt: true,
 });
 
+export const insertFolderSchema = createInsertSchema(folders).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 export const insertDocumentSchema = createInsertSchema(documents).omit({
   id: true,
   createdAt: true,
@@ -351,6 +402,8 @@ export type ProjectConversation = typeof projectConversations.$inferSelect;
 export type InsertProjectConversation = z.infer<typeof insertProjectConversationSchema>;
 export type ProjectTeamMember = typeof projectTeamMembers.$inferSelect;
 export type InsertProjectTeamMember = z.infer<typeof insertProjectTeamMemberSchema>;
+export type Folder = typeof folders.$inferSelect;
+export type InsertFolder = z.infer<typeof insertFolderSchema>;
 export type Document = typeof documents.$inferSelect;
 export type InsertDocument = z.infer<typeof insertDocumentSchema>;
 export type ClientNote = typeof clientNotes.$inferSelect;
@@ -380,7 +433,17 @@ export type ProjectWithDetails = Project & {
   teamMembers: (ProjectTeamMember & { user: User })[];
 };
 
+export type FolderWithDetails = Folder & {
+  client?: Client;
+  project?: Project;
+  createdByUser: User;
+  parent?: Folder;
+  children?: Folder[];
+  _count?: { documents: number; children: number };
+};
+
 export type DocumentWithDetails = Document & {
+  folder?: Folder;
   client?: Client;
   project?: Project;
   uploadedByUser: User;

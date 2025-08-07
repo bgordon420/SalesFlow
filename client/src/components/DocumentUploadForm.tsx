@@ -47,9 +47,10 @@ type UploadFormData = z.infer<typeof uploadFormSchema>;
 interface DocumentUploadFormProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  currentFolderId?: string | null;
 }
 
-export function DocumentUploadForm({ open, onOpenChange }: DocumentUploadFormProps) {
+export function DocumentUploadForm({ open, onOpenChange, currentFolderId }: DocumentUploadFormProps) {
   const [uploadedFile, setUploadedFile] = useState<{
     url: string;
     name: string;
@@ -139,6 +140,7 @@ export function DocumentUploadForm({ open, onOpenChange }: DocumentUploadFormPro
       ...data,
       clientId: data.clientId === "none" ? undefined : data.clientId,
       projectId: data.projectId === "none" ? undefined : data.projectId,
+      folderId: currentFolderId || undefined,
       documentUrl: uploadedFile.url,
       fileName: uploadedFile.name,
       fileType: uploadedFile.type,

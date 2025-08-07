@@ -17,6 +17,7 @@ import Projects from "@/pages/projects";
 import Communications from "@/pages/communications";
 import Reports from "@/pages/reports";
 import Documents from "@/pages/documents";
+import FileExplorer from "@/pages/file-explorer";
 import ProjectDetail from "@/pages/project-detail";
 import ClientDetail from "@/pages/client-detail";
 import FieldTools from "@/pages/field-tools";
@@ -61,6 +62,7 @@ function Router() {
             <Route path="/projects/:id" component={ProjectDetail} />
             <Route path="/communications" component={Communications} />
             <Route path="/documents" component={Documents} />
+        <Route path="/files" component={FileExplorer} />
             <Route path="/reports" component={Reports} />
             <Route path="/field-tools" component={FieldTools} />
             <Route path="/field-tools/:clientId" component={FieldTools} />

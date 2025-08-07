@@ -7,6 +7,7 @@ import {
   insertCommunicationSchema,
   insertProjectConversationSchema,
   insertProjectTeamMemberSchema,
+  insertFolderSchema,
   insertDocumentSchema,
   insertClientNoteSchema,
   insertFollowUpReminderSchema,
@@ -493,7 +494,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       console.log("Finalize upload called with body:", req.body);
       const userId = req.user.claims.sub;
-      const { documentUrl, name, description, category, clientId, projectId, fileName, fileType, fileSize } = req.body;
+      const { documentUrl, name, description, category, clientId, projectId, folderId, fileName, fileType, fileSize } = req.body;
       
       if (!documentUrl || !name) {
         return res.status(400).json({ message: "Document URL and name are required" });
@@ -507,6 +508,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         description,
         category,
         fileName: fileName || name,
+        folderId: folderId || null,
         clientId: clientId || null,
         projectId: projectId || null,
         filePath: objectPath,
@@ -585,9 +587,61 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
 
 
-  // Test route to verify route registration
-  app.get("/api/test-route", (req, res) => {
-    res.json({ message: "Test route working" });
+  // File explorer route - get folders and documents for current location
+  app.get("/api/explorer", isAuthenticated, async (req, res) => {
+    try {
+      const { folderId, search } = req.query;
+      
+      // Get folders in current location
+      let folders, documents;
+      
+      if (search && search !== "undefined") {
+        // Search across all folders and documents
+        folders = await storage.searchFolders(search as string);
+        documents = await storage.searchDocuments(search as string);
+      } else {
+        // Get folders and documents in current folder
+        folders = await storage.getFoldersByParent(folderId as string || null);
+        documents = await storage.getDocumentsByFolder(folderId as string || null);
+      }
+      
+      res.json({ folders, documents });
+    } catch (error) {
+      console.error("Error fetching explorer data:", error);
+      res.status(500).json({ message: "Failed to fetch explorer data" });
+    }
+  });
+
+  // Folder routes
+  app.post("/api/folders", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const validatedData = insertFolderSchema.parse({
+        ...req.body,
+        createdBy: userId,
+      });
+      const folder = await storage.createFolder(validatedData);
+      res.status(201).json(folder);
+    } catch (error) {
+      console.error("Error creating folder:", error);
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Invalid folder data", errors: error.errors });
+      }
+      res.status(500).json({ message: "Failed to create folder" });
+    }
+  });
+
+  app.delete("/api/folders/:id", isAuthenticated, async (req, res) => {
+    try {
+      const success = await storage.deleteFolder(req.params.id);
+      if (!success) {
+        return res.status(404).json({ message: "Folder not found" });
+      }
+      res.json({ message: "Folder deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting folder:", error);
+      res.status(500).json({ message: "Failed to delete folder" });
+    }
   });
 
   // Serve uploaded files from object storage
