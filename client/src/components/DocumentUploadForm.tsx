@@ -140,6 +140,7 @@ export function DocumentUploadForm({ open, onOpenChange }: DocumentUploadFormPro
       clientId: data.clientId === "none" ? undefined : data.clientId,
       projectId: data.projectId === "none" ? undefined : data.projectId,
       documentUrl: uploadedFile.url,
+      fileName: uploadedFile.name,
       fileType: uploadedFile.type,
       fileSize: uploadedFile.size,
     });

@@ -493,7 +493,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       console.log("Finalize upload called with body:", req.body);
       const userId = req.user.claims.sub;
-      const { documentUrl, name, description, category, clientId, projectId, fileType, fileSize } = req.body;
+      const { documentUrl, name, description, category, clientId, projectId, fileName, fileType, fileSize } = req.body;
       
       if (!documentUrl || !name) {
         return res.status(400).json({ message: "Document URL and name are required" });
@@ -506,6 +506,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         name,
         description,
         category,
+        fileName: fileName || name,
         clientId: clientId || null,
         projectId: projectId || null,
         filePath: objectPath,
