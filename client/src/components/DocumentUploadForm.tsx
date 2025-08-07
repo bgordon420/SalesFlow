@@ -86,7 +86,7 @@ export function DocumentUploadForm({ open, onOpenChange }: DocumentUploadFormPro
       fileType: string; 
       fileSize: number; 
     }) => {
-      await apiRequest("/api/documents/finalize-upload", "PUT", data);
+      await apiRequest("PUT", "/api/documents/finalize-upload", data);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/documents"] });

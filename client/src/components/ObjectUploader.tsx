@@ -44,10 +44,11 @@ export function ObjectUploader({
   const [showModal, setShowModal] = useState(false);
   
   const onGetUploadParameters = async () => {
-    const response: any = await apiRequest("/api/documents/upload-url", "POST", {});
+    const response = await apiRequest("POST", "/api/objects/upload");
+    const responseData = await response.json();
     return {
       method: "PUT" as const,
-      url: response.uploadURL,
+      url: responseData.uploadURL,
     };
   };
 

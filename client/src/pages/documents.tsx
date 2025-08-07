@@ -278,7 +278,7 @@ export default function Documents() {
                       size="sm"
                       onClick={() => {
                         if (document.filePath) {
-                          const link = document.createElement('a');
+                          const link = window.document.createElement('a');
                           link.href = document.filePath;
                           link.download = document.fileName || document.name;
                           link.click();
