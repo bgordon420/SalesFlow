@@ -582,6 +582,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Test route to verify route registration
+  app.get("/api/test-route", (req, res) => {
+    res.json({ message: "Test route working" });
+  });
+
   // Serve uploaded files from object storage
   app.get("/objects/:objectPath(*)", isAuthenticated, async (req: any, res) => {
     const userId = req.user?.claims?.sub;
