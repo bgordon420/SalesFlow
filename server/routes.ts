@@ -548,6 +548,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Finalize document upload after file is uploaded to object storage
   app.put("/api/documents/finalize-upload", isAuthenticated, async (req: any, res) => {
     try {
+      console.log("Finalize upload called with body:", req.body);
       const userId = req.user.claims.sub;
       const { documentUrl, name, description, category, clientId, projectId, fileType, fileSize } = req.body;
       
