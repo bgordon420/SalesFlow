@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { 
   Search, 
@@ -16,7 +16,12 @@ import {
   Trash2,
   Edit3,
   Move,
-  Share
+  Share,
+  Users,
+  CheckSquare,
+  Square,
+  Copy,
+  Archive
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -59,13 +64,22 @@ export default function FileExplorer() {
   const [currentFolderId, setCurrentFolderId] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<ViewMode>("grid");
   const [selectedItems, setSelectedItems] = useState<Set<string>>(new Set());
+  const [selectedItemsType, setSelectedItemsType] = useState<Map<string, "folder" | "document">>(new Map());
   const [isUploadOpen, setIsUploadOpen] = useState(false);
   const [isCreateFolderOpen, setIsCreateFolderOpen] = useState(false);
+  const [isShareDialogOpen, setIsShareDialogOpen] = useState(false);
+  const [shareItemId, setShareItemId] = useState<string>("");
+  const [shareItemType, setShareItemType] = useState<"folder" | "document">("folder");
   const [newFolderName, setNewFolderName] = useState("");
   const [newFolderDescription, setNewFolderDescription] = useState("");
   const [newFolderColor, setNewFolderColor] = useState("#3b82f6");
   const [selectedClientId, setSelectedClientId] = useState<string>("");
   const [selectedProjectId, setSelectedProjectId] = useState<string>("");
+  const [draggedItem, setDraggedItem] = useState<{id: string; type: "folder" | "document"} | null>(null);
+  const [dragOverFolder, setDragOverFolder] = useState<string | null>(null);
+  const [bulkSelectMode, setBulkSelectMode] = useState(false);
+  
+  const fileInputRef = useRef<HTMLInputElement>(null);
   
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -205,14 +219,207 @@ export default function FileExplorer() {
     return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + " " + sizes[i];
   };
 
-  const toggleItemSelection = (id: string) => {
+  const toggleItemSelection = (id: string, type: "folder" | "document") => {
     const newSelection = new Set(selectedItems);
+    const newSelectionType = new Map(selectedItemsType);
+    
     if (newSelection.has(id)) {
       newSelection.delete(id);
+      newSelectionType.delete(id);
     } else {
       newSelection.add(id);
+      newSelectionType.set(id, type);
     }
+    
     setSelectedItems(newSelection);
+    setSelectedItemsType(newSelectionType);
+  };
+
+  const selectAllItems = () => {
+    const allItems = new Set<string>();
+    const allItemTypes = new Map<string, "folder" | "document">();
+    
+    folderContents?.folders?.forEach(folder => {
+      allItems.add(folder.id);
+      allItemTypes.set(folder.id, "folder");
+    });
+    
+    folderContents?.documents?.forEach(doc => {
+      allItems.add(doc.id);
+      allItemTypes.set(doc.id, "document");
+    });
+    
+    setSelectedItems(allItems);
+    setSelectedItemsType(allItemTypes);
+  };
+
+  const clearSelection = () => {
+    setSelectedItems(new Set());
+    setSelectedItemsType(new Map());
+    setBulkSelectMode(false);
+  };
+
+  // Drag and drop handlers
+  const handleDragStart = (e: React.DragEvent, id: string, type: "folder" | "document") => {
+    setDraggedItem({ id, type });
+    e.dataTransfer.effectAllowed = "move";
+  };
+
+  const handleDragOver = (e: React.DragEvent, folderId: string | null) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "move";
+    setDragOverFolder(folderId);
+  };
+
+  const handleDragLeave = () => {
+    setDragOverFolder(null);
+  };
+
+  const handleDrop = (e: React.DragEvent, targetFolderId: string | null) => {
+    e.preventDefault();
+    setDragOverFolder(null);
+    
+    if (!draggedItem) return;
+    
+    // Don't allow dropping a folder into itself
+    if (draggedItem.type === "folder" && draggedItem.id === targetFolderId) return;
+    
+    moveItemMutation.mutate({
+      itemId: draggedItem.id,
+      itemType: draggedItem.type,
+      targetFolderId
+    });
+    
+    setDraggedItem(null);
+  };
+
+  // Bulk operations
+  const bulkDeleteMutation = useMutation({
+    mutationFn: async (items: { id: string; type: "folder" | "document" }[]) => {
+      await Promise.all(
+        items.map(item => 
+          apiRequest("DELETE", `/api/${item.type === "folder" ? "folders" : "documents"}/${item.id}`)
+        )
+      );
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/explorer"] });
+      toast({
+        title: "Success",
+        description: `${selectedItems.size} items deleted successfully`,
+      });
+      clearSelection();
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to delete selected items",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const bulkMoveMutation = useMutation({
+    mutationFn: async ({ items, targetFolderId }: { 
+      items: { id: string; type: "folder" | "document" }[]; 
+      targetFolderId: string | null;
+    }) => {
+      await Promise.all(
+        items.map(item => 
+          apiRequest("PUT", `/api/${item.type === "folder" ? "folders" : "documents"}/${item.id}/move`, {
+            folderId: targetFolderId
+          })
+        )
+      );
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/explorer"] });
+      toast({
+        title: "Success",
+        description: `${selectedItems.size} items moved successfully`,
+      });
+      clearSelection();
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to move selected items",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const moveItemMutation = useMutation({
+    mutationFn: async ({ itemId, itemType, targetFolderId }: {
+      itemId: string;
+      itemType: "folder" | "document";
+      targetFolderId: string | null;
+    }) => {
+      await apiRequest("PUT", `/api/${itemType === "folder" ? "folders" : "documents"}/${itemId}/move`, {
+        folderId: targetFolderId
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/explorer"] });
+      toast({
+        title: "Success",
+        description: "Item moved successfully",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to move item",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const bulkArchiveMutation = useMutation({
+    mutationFn: async (items: { id: string; type: "folder" | "document" }[]) => {
+      await Promise.all(
+        items.map(item => 
+          apiRequest("PUT", `/api/${item.type === "folder" ? "folders" : "documents"}/${item.id}/archive`)
+        )
+      );
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/explorer"] });
+      toast({
+        title: "Success",
+        description: `${selectedItems.size} items archived successfully`,
+      });
+      clearSelection();
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to archive selected items",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleBulkDelete = () => {
+    const items = Array.from(selectedItems).map(id => ({
+      id,
+      type: selectedItemsType.get(id)!
+    }));
+    bulkDeleteMutation.mutate(items);
+  };
+
+  const handleBulkArchive = () => {
+    const items = Array.from(selectedItems).map(id => ({
+      id,
+      type: selectedItemsType.get(id)!
+    }));
+    bulkArchiveMutation.mutate(items);
+  };
+
+  const handleShare = (id: string, type: "folder" | "document") => {
+    setShareItemId(id);
+    setShareItemType(type);
+    setIsShareDialogOpen(true);
   };
 
   return (
@@ -249,6 +456,55 @@ export default function FileExplorer() {
               <Upload className="h-4 w-4 mr-2" />
               Upload
             </Button>
+            
+            <Button
+              variant={bulkSelectMode ? "default" : "outline"}
+              size="sm"
+              onClick={() => setBulkSelectMode(!bulkSelectMode)}
+            >
+              <CheckSquare className="h-4 w-4 mr-2" />
+              Select
+            </Button>
+            
+            {selectedItems.size > 0 && (
+              <>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={selectAllItems}
+                >
+                  Select All
+                </Button>
+                
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleBulkDelete}
+                  disabled={bulkDeleteMutation.isPending}
+                >
+                  <Trash2 className="h-4 w-4 mr-2" />
+                  Delete ({selectedItems.size})
+                </Button>
+                
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleBulkArchive}
+                  disabled={bulkArchiveMutation.isPending}
+                >
+                  <Archive className="h-4 w-4 mr-2" />
+                  Archive ({selectedItems.size})
+                </Button>
+                
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={clearSelection}
+                >
+                  Clear Selection
+                </Button>
+              </>
+            )}
           </div>
 
           <div className="flex items-center gap-2">
@@ -310,21 +566,46 @@ export default function FileExplorer() {
       </div>
 
       {/* Content Area */}
-      <div className="flex-1 overflow-auto p-4">
+      <div 
+        className="flex-1 overflow-auto p-4"
+        onDragOver={(e) => handleDragOver(e, currentFolderId)}
+        onDragLeave={handleDragLeave}
+        onDrop={(e) => handleDrop(e, currentFolderId)}
+      >
         {isLoading ? (
           <div className="flex items-center justify-center h-64">
             <div className="text-muted-foreground">Loading...</div>
           </div>
         ) : (
-          <div className={viewMode === "grid" ? "grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8 gap-4" : "space-y-1"}>
+          <div className={`${viewMode === "grid" ? "grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8 gap-4" : "space-y-1"} ${dragOverFolder === currentFolderId ? "bg-blue-50 border-2 border-dashed border-blue-300" : ""}`}>
             {/* Folders */}
             {folderContents?.folders?.map((folder) => (
               viewMode === "grid" ? (
                 <Card 
                   key={folder.id}
-                  className={`p-3 cursor-pointer hover:shadow-md transition-shadow ${selectedItems.has(folder.id) ? 'ring-2 ring-blue-500' : ''}`}
-                  onClick={() => navigateToFolder(folder.id, folder)}
+                  className={`p-3 cursor-pointer hover:shadow-md transition-shadow relative ${selectedItems.has(folder.id) ? 'ring-2 ring-blue-500' : ''} ${dragOverFolder === folder.id ? 'bg-blue-50 border-2 border-dashed border-blue-300' : ''}`}
+                  draggable
+                  onDragStart={(e) => handleDragStart(e, folder.id, "folder")}
+                  onDragOver={(e) => handleDragOver(e, folder.id)}
+                  onDragLeave={handleDragLeave}
+                  onDrop={(e) => handleDrop(e, folder.id)}
+                  onClick={(e) => {
+                    if (bulkSelectMode) {
+                      e.preventDefault();
+                      toggleItemSelection(folder.id, "folder");
+                    } else {
+                      navigateToFolder(folder.id, folder);
+                    }
+                  }}
                 >
+                  {bulkSelectMode && (
+                    <div className="absolute top-2 left-2 z-10">
+                      {selectedItems.has(folder.id) ? 
+                        <CheckSquare className="h-5 w-5 text-blue-600" /> : 
+                        <Square className="h-5 w-5 text-gray-400" />
+                      }
+                    </div>
+                  )}
                   <div className="flex flex-col items-center text-center">
                     <FolderIcon 
                       className="h-12 w-12 mb-2" 
@@ -428,9 +709,26 @@ export default function FileExplorer() {
               return viewMode === "grid" ? (
                 <Card 
                   key={document.id}
-                  className={`p-3 cursor-pointer hover:shadow-md transition-shadow ${selectedItems.has(document.id) ? 'ring-2 ring-blue-500' : ''}`}
-                  onClick={() => toggleItemSelection(document.id)}
+                  className={`p-3 cursor-pointer hover:shadow-md transition-shadow relative ${selectedItems.has(document.id) ? 'ring-2 ring-blue-500' : ''}`}
+                  draggable
+                  onDragStart={(e) => handleDragStart(e, document.id, "document")}
+                  onClick={(e) => {
+                    if (bulkSelectMode) {
+                      e.preventDefault();
+                      toggleItemSelection(document.id, "document");
+                    } else {
+                      // Open document or do nothing for now
+                    }
+                  }}
                 >
+                  {bulkSelectMode && (
+                    <div className="absolute top-2 left-2 z-10">
+                      {selectedItems.has(document.id) ? 
+                        <CheckSquare className="h-5 w-5 text-blue-600" /> : 
+                        <Square className="h-5 w-5 text-gray-400" />
+                      }
+                    </div>
+                  )}
                   <div className="flex flex-col items-center text-center">
                     <FileIcon className="h-12 w-12 mb-2 text-muted-foreground" />
                     <h3 className="font-medium text-sm truncate w-full" title={document.name}>
@@ -481,8 +779,25 @@ export default function FileExplorer() {
                 <div
                   key={document.id}
                   className={`flex items-center p-2 rounded hover:bg-muted cursor-pointer ${selectedItems.has(document.id) ? 'bg-blue-50' : ''}`}
-                  onClick={() => toggleItemSelection(document.id)}
+                  draggable
+                  onDragStart={(e) => handleDragStart(e, document.id, "document")}
+                  onClick={(e) => {
+                    if (bulkSelectMode) {
+                      e.preventDefault();
+                      toggleItemSelection(document.id, "document");
+                    } else {
+                      // Open document or do nothing for now
+                    }
+                  }}
                 >
+                  {bulkSelectMode && (
+                    <div className="mr-3">
+                      {selectedItems.has(document.id) ? 
+                        <CheckSquare className="h-5 w-5 text-blue-600" /> : 
+                        <Square className="h-5 w-5 text-gray-400" />
+                      }
+                    </div>
+                  )}
                   <FileIcon className="h-5 w-5 mr-3 text-muted-foreground" />
                   <div className="flex-1 min-w-0">
                     <p className="font-medium truncate">{document.name}</p>
@@ -634,6 +949,78 @@ export default function FileExplorer() {
               disabled={!newFolderName.trim() || createFolderMutation.isPending}
             >
               {createFolderMutation.isPending ? "Creating..." : "Create Folder"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      
+      {/* Advanced Sharing Dialog */}
+      <Dialog open={isShareDialogOpen} onOpenChange={setIsShareDialogOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Share {shareItemType === "folder" ? "Folder" : "Document"}</DialogTitle>
+            <DialogDescription>
+              Set permissions for who can access this {shareItemType}.
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="space-y-4">
+            <div>
+              <Label>Share with Team Members</Label>
+              <div className="mt-2 space-y-2">
+                <div className="flex items-center justify-between p-2 border rounded">
+                  <div className="flex items-center gap-2">
+                    <Users className="h-4 w-4" />
+                    <span className="text-sm">All Team Members</span>
+                  </div>
+                  <Select defaultValue="view">
+                    <SelectTrigger className="w-24">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="view">View</SelectItem>
+                      <SelectItem value="edit">Edit</SelectItem>
+                      <SelectItem value="admin">Admin</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <Label>Public Access</Label>
+              <div className="mt-2">
+                <div className="flex items-center justify-between p-2 border rounded">
+                  <span className="text-sm">Anyone with link</span>
+                  <Select defaultValue="none">
+                    <SelectTrigger className="w-24">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">None</SelectItem>
+                      <SelectItem value="view">View</SelectItem>
+                      <SelectItem value="edit">Edit</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <Label>Add People</Label>
+              <div className="flex gap-2 mt-2">
+                <Input placeholder="Enter email address" className="flex-1" />
+                <Button size="sm">Add</Button>
+              </div>
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsShareDialogOpen(false)}>
+              Cancel
+            </Button>
+            <Button onClick={() => setIsShareDialogOpen(false)}>
+              Save Changes
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -127,6 +127,10 @@ export interface IStorage {
   upsertClientPreferences(preferences: InsertClientPreferences): Promise<ClientPreferences>;
   
   getClientWithRelationshipData(clientId: string): Promise<ClientWithRelationshipData | undefined>;
+  
+  // Move operations
+  moveFolderToFolder(folderId: string, targetFolderId: string | null): Promise<void>;
+  moveDocumentToFolder(documentId: string, targetFolderId: string | null): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -569,6 +573,18 @@ export class DatabaseStorage implements IStorage {
       console.error("Error deleting folder:", error);
       return false;
     }
+  }
+
+  async moveFolderToFolder(folderId: string, targetFolderId: string | null): Promise<void> {
+    await db.update(folders)
+      .set({ parentId: targetFolderId })
+      .where(eq(folders.id, folderId));
+  }
+
+  async moveDocumentToFolder(documentId: string, targetFolderId: string | null): Promise<void> {
+    await db.update(documents)
+      .set({ folderId: targetFolderId })
+      .where(eq(documents.id, documentId));
   }
 
   async searchFolders(query: string): Promise<FolderWithDetails[]> {

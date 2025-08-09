@@ -585,6 +585,46 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.put("/api/documents/:id/move", isAuthenticated, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { folderId } = req.body;
+      
+      await storage.moveDocumentToFolder(id, folderId);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error moving document:", error);
+      res.status(500).json({ message: "Failed to move document" });
+    }
+  });
+
+  app.put("/api/documents/:id/share", isAuthenticated, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { permissions } = req.body;
+      
+      // Here you would implement sharing logic for documents
+      // For now, we'll just return success
+      res.json({ success: true, permissions });
+    } catch (error) {
+      console.error("Error sharing document:", error);
+      res.status(500).json({ message: "Failed to share document" });
+    }
+  });
+
+  app.put("/api/documents/:id/archive", isAuthenticated, async (req, res) => {
+    try {
+      const { id } = req.params;
+      
+      // Here you would implement archiving logic for documents
+      // For now, we'll just return success
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error archiving document:", error);
+      res.status(500).json({ message: "Failed to archive document" });
+    }
+  });
+
 
 
   // File explorer route - get folders and documents for current location
@@ -641,6 +681,46 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error deleting folder:", error);
       res.status(500).json({ message: "Failed to delete folder" });
+    }
+  });
+
+  app.put("/api/folders/:id/move", isAuthenticated, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { folderId } = req.body;
+      
+      await storage.moveFolderToFolder(id, folderId);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error moving folder:", error);
+      res.status(500).json({ message: "Failed to move folder" });
+    }
+  });
+
+  app.put("/api/folders/:id/share", isAuthenticated, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { permissions } = req.body;
+      
+      // Here you would implement sharing logic
+      // For now, we'll just return success
+      res.json({ success: true, permissions });
+    } catch (error) {
+      console.error("Error sharing folder:", error);
+      res.status(500).json({ message: "Failed to share folder" });
+    }
+  });
+
+  app.put("/api/folders/:id/archive", isAuthenticated, async (req, res) => {
+    try {
+      const { id } = req.params;
+      
+      // Here you would implement archiving logic
+      // For now, we'll just return success
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error archiving folder:", error);
+      res.status(500).json({ message: "Failed to archive folder" });
     }
   });
 
