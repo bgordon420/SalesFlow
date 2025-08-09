@@ -10,6 +10,19 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes
 
+**Role-Based Permissions and Audit Logging Implementation (August 2025)**
+- Built comprehensive role-based access control system differentiating Sales Representatives, Managers, and Administrators
+- Sales reps can create, read, and update records but cannot delete or export data
+- Managers have full access including deletions, exports, and audit log viewing capabilities  
+- Administrators possess complete system access including user management functions
+- Implemented audit logging system tracking all user actions (create, update, delete, export, login) with detailed metadata
+- Created AuditLogViewer component with filtering, searching, and export capabilities for accountability tracking
+- Added RoleSwitcher component for demo purposes allowing role testing between different permission levels
+- Integrated permission controls throughout the application: delete buttons, export functions, navigation menu items
+- Permission checks implemented before all sensitive operations with user-friendly denial messages
+- Audit logs stored locally with comprehensive details including timestamps, user info, entity data, and action context
+- Enhanced security with proper access controls preventing unauthorized operations across all CRM functions
+
 **Error Handling and Form Validation Implementation (August 2025)**
 - Implemented comprehensive form validation with inline feedback for required fields and invalid inputs
 - Added input validation: costs must be ≥0, dates cannot be in future, email/phone format validation

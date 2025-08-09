@@ -1,5 +1,6 @@
 import { Link, useLocation } from "wouter";
-import { HardHat, BarChart3, Users, Briefcase, MessageSquare, FileText, FileBarChart, Hammer, Search, Command } from "lucide-react";
+import { HardHat, BarChart3, Users, Briefcase, MessageSquare, FileText, FileBarChart, Hammer, Search, Command, Shield } from "lucide-react";
+import { permissionManager, Permission } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -13,6 +14,7 @@ const navigation = [
   { name: "Documents", href: "/documents", icon: FileText },
   { name: "Field Tools", href: "/field-tools", icon: Hammer },
   { name: "Reports", href: "/reports", icon: FileBarChart },
+  { name: "Audit Logs", href: "/audit-logs", icon: Shield, requiresPermission: Permission.VIEW_AUDIT_LOGS },
 ];
 
 export default function Sidebar() {
@@ -63,6 +65,11 @@ export default function Sidebar() {
               </div>
 
               {navigation.map((item) => {
+                // Check if user has required permission for this nav item
+                if (item.requiresPermission && !permissionManager.hasPermission(item.requiresPermission)) {
+                  return null;
+                }
+                
                 const isActive = location === item.href;
                 return (
                   <Link key={item.name} href={item.href}>
@@ -112,6 +119,11 @@ export default function Sidebar() {
               </div>
               <nav className="mt-5 px-2 space-y-1">
                 {navigation.map((item) => {
+                  // Check if user has required permission for this nav item
+                  if (item.requiresPermission && !permissionManager.hasPermission(item.requiresPermission)) {
+                    return null;
+                  }
+                  
                   const isActive = location === item.href;
                   return (
                     <Link key={item.name} href={item.href}>

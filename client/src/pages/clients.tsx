@@ -17,6 +17,8 @@ import { apiRequest } from "@/lib/queryClient";
 import { queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { undoManager, type UndoAction } from "@/lib/undoManager";
+import { permissionManager, Permission } from "@/lib/permissions";
+import { logClientAction, AuditAction } from "@/lib/auditLogger";
 
 export default function Clients() {
   const [searchQuery, setSearchQuery] = useState("");
@@ -83,9 +85,26 @@ export default function Clients() {
   };
 
   const handleDelete = async (client: Client) => {
+    // Check permissions first
+    if (!permissionManager.hasPermission(Permission.DELETE_CLIENTS)) {
+      toast({
+        title: "Access Denied",
+        description: "You don't have permission to delete clients. Contact your manager.",
+        variant: "destructive",
+      });
+      return;
+    }
+
     try {
       // First get the client data for undo
       const clientToDelete = client;
+      
+      // Log the deletion attempt
+      await logClientAction(AuditAction.DELETE, client.id, client.name, {
+        category: client.category,
+        contactPerson: client.contactPerson,
+        email: client.email,
+      });
       
       // Perform the deletion
       await deleteClientMutation.mutateAsync(client.id);
@@ -325,14 +344,16 @@ export default function Clients() {
                             >
                               <Edit className="h-4 w-4" />
                             </Button>
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() => handleDelete(client)}
-                              disabled={deleteClientMutation.isPending}
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
+                            {permissionManager.hasPermission(Permission.DELETE_CLIENTS) && (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => handleDelete(client)}
+                                disabled={deleteClientMutation.isPending}
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            )}
                           </div>
                         </TableCell>
                       </TableRow>

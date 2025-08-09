@@ -3,8 +3,11 @@ import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { MobileHeader } from "@/components/mobile/MobileHeader";
 import { DesktopSearch } from "@/components/DesktopSearch";
+import { permissionManager, Permission } from "@/lib/permissions";
+import { logSystemAction, AuditAction } from "@/lib/auditLogger";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { RoleSwitcher } from "@/components/RoleSwitcher";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
@@ -150,11 +153,74 @@ export default function Dashboard() {
   });
 
   const handleExportClients = async () => {
-    window.open('/api/export/clients', '_blank');
+    // Check permissions first
+    if (!permissionManager.hasPermission(Permission.EXPORT_REPORTS)) {
+      toast({
+        title: "Access Denied",
+        description: "You don't have permission to export reports. Contact your manager.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    // Log the export action
+    logSystemAction(AuditAction.EXPORT, {
+      exportType: 'clients',
+      recordCount: metrics?.totalClients || 0,
+    });
+
+    // Create CSV content from clients data
+    if (clients && clients.length > 0) {
+      const csvContent = [
+        ['Name', 'Category', 'Contact Person', 'Email', 'Phone', 'Address'].join(','),
+        ...clients.map(client => [
+          `"${client.name}"`,
+          `"${client.category}"`,
+          `"${client.contactPerson || ''}"`,
+          `"${client.email || ''}"`,
+          `"${client.phone || ''}"`,
+          `"${client.address || ''}"`
+        ].join(','))
+      ].join('\n');
+
+      const blob = new Blob([csvContent], { type: 'text/csv' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `clients-export-${new Date().toISOString().split('T')[0]}.csv`;
+      link.click();
+      URL.revokeObjectURL(url);
+    }
+    
+    toast({
+      title: "Export Complete",
+      description: `Exported ${clients?.length || 0} clients to CSV file`,
+    });
   };
 
   const handleExportProjects = async () => {
+    // Check permissions first
+    if (!permissionManager.hasPermission(Permission.EXPORT_REPORTS)) {
+      toast({
+        title: "Access Denied",
+        description: "You don't have permission to export reports. Contact your manager.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    // Log the export action
+    logSystemAction(AuditAction.EXPORT, {
+      exportType: 'projects',
+      recordCount: projects?.length || 0,
+    });
+
     window.open('/api/export/projects', '_blank');
+    
+    toast({
+      title: "Export Started", 
+      description: "Your project export is being prepared",
+    });
   };
 
   const formatCurrency = (value: number) => {
@@ -213,6 +279,15 @@ export default function Dashboard() {
     <div className="min-h-screen bg-gradient-to-br from-gray-50/50 to-white">
       <MobileHeader title="Dashboard" showBack={false} showSearch={true} showGlobalSearch={true} />
       <div className="max-w-7xl mx-auto px-6 sm:px-8 md:px-12 py-8">
+        {/* Role Switcher for Demo */}
+        <div className="flex justify-end mb-6">
+          <RoleSwitcher onRoleChange={() => {
+            // Force re-render by refreshing queries
+            queryClient.invalidateQueries();
+            window.location.reload();
+          }} />
+        </div>
+
         {/* Page Header */}
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6 mb-10">
           <div className="flex-1 min-w-0">
@@ -227,10 +302,12 @@ export default function Dashboard() {
             <div className="hidden md:block">
               <DesktopSearch />
             </div>
-            <Button variant="outline" onClick={handleExportClients} className="modern-button">
-              <Download className="mr-2 h-4 w-4" />
-              Export Data
-            </Button>
+            {permissionManager.hasPermission(Permission.EXPORT_REPORTS) && (
+              <Button variant="outline" onClick={handleExportClients} className="modern-button">
+                <Download className="mr-2 h-4 w-4" />
+                Export Data
+              </Button>
+            )}
             <Button 
               onClick={() => setIsClientDialogOpen(true)}
               className="modern-button modern-gradient text-white border-0 hover:scale-105"

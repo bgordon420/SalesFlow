@@ -35,6 +35,8 @@ import { MobileHeader } from "@/components/mobile/MobileHeader";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { undoManager, type UndoAction } from "@/lib/undoManager";
+import { permissionManager, Permission } from "@/lib/permissions";
+import { logDocumentAction, AuditAction } from "@/lib/auditLogger";
 import type { DocumentWithDetails, Client, Project } from "@shared/schema";
 import { format } from "date-fns";
 
@@ -100,7 +102,24 @@ export default function Documents() {
   });
 
   const handleDeleteDocument = async (document: DocumentWithDetails) => {
+    // Check permissions first
+    if (!permissionManager.hasPermission(Permission.DELETE_DOCUMENTS)) {
+      toast({
+        title: "Access Denied",
+        description: "You don't have permission to delete documents. Contact your manager.",
+        variant: "destructive",
+      });
+      return;
+    }
+
     try {
+      // Log the deletion attempt
+      await logDocumentAction(AuditAction.DELETE, document.id, document.name, {
+        fileType: document.fileType,
+        fileSize: document.fileSize,
+        category: document.category,
+      });
+
       // Perform the deletion
       await deleteDocumentMutation.mutateAsync(document.id);
       
@@ -392,14 +411,16 @@ export default function Documents() {
                       >
                         <Download className="h-4 w-4" />
                       </Button>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => handleDeleteDocument(document)}
-                        disabled={deleteDocumentMutation.isPending}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
+                      {permissionManager.hasPermission(Permission.DELETE_DOCUMENTS) && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleDeleteDocument(document)}
+                          disabled={deleteDocumentMutation.isPending}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      )}
                     </div>
                   </div>
                 </CardHeader>
