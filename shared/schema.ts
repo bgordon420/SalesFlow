@@ -466,3 +466,20 @@ export type ClientWithRelationshipData = Client & {
   reminders: FollowUpReminderWithDetails[];
   preferences?: ClientPreferences;
 };
+
+// Document versioning table
+export const documentVersions = pgTable("document_versions", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  documentId: varchar("document_id").references(() => documents.id, { onDelete: "cascade" }).notNull(),
+  version: integer("version").notNull(),
+  fileName: varchar("file_name").notNull(),
+  fileSize: integer("file_size").notNull(),
+  downloadUrl: varchar("download_url").notNull(),
+  uploadedAt: timestamp("uploaded_at").defaultNow().notNull(),
+  uploadedBy: varchar("uploaded_by").notNull(),
+  changes: text("changes"), // Optional description of changes
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export type DocumentVersion = typeof documentVersions.$inferSelect;
+export type InsertDocumentVersion = typeof documentVersions.$inferInsert;

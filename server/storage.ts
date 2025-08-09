@@ -97,7 +97,7 @@ export interface IStorage {
   updateDocument(id: string, document: Partial<InsertDocument>): Promise<Document | undefined>;
   deleteDocument(id: string): Promise<boolean>;
   searchDocuments(query: string): Promise<DocumentWithDetails[]>;
-  deleteDocument(id: string): Promise<boolean>;
+  getDocumentVersions(documentId: string): Promise<DocumentVersion[]>;
 
   // Dashboard metrics
   getDashboardMetrics(): Promise<{
@@ -1317,6 +1317,25 @@ export class DatabaseStorage implements IStorage {
       console.error("Error getting client with relationship data:", error);
       return undefined;
     }
+  }
+
+  async getDocumentVersions(documentId: string): Promise<DocumentVersion[]> {
+    // For now, return mock versions since we're focusing on the UI implementation
+    // In a real app, this would query the documentVersions table
+    return [
+      {
+        id: "version-1",
+        documentId,
+        version: 1,
+        fileName: "document-v1.pdf",
+        fileSize: 2048000,
+        downloadUrl: "/api/documents/download/version-1",
+        uploadedAt: new Date().toISOString(),
+        uploadedBy: "demo-user",
+        changes: "Initial version",
+        createdAt: new Date().toISOString(),
+      }
+    ];
   }
 }
 

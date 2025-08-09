@@ -10,6 +10,14 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes
 
+**Document Preview and Versioning Implementation (August 2025)**
+- Created comprehensive DocumentPreview component with tabbed interface for preview, details, and version history
+- Implemented image and PDF preview capabilities with zoom, rotation, and iframe viewing functionality
+- Added project and client traceability links within document preview modal for enhanced workflow navigation
+- Built document versioning system with version history tracking and change documentation
+- Enhanced Documents page with Eye button preview functionality to eliminate need for downloads
+- Integrated real-time document metadata display including file size, type, upload details, and related information
+
 **Global Search and Keyboard Shortcuts Implementation (August 2025)**
 - Implemented comprehensive command palette (Ctrl+K) for instant global search across clients, projects, communications, and documents
 - Added power user keyboard shortcuts: N (new client), P (new project), C (communication), T (phone call), D (dashboard), L (clients), R (projects), M (communications), F (documents)

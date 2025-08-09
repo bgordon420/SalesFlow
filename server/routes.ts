@@ -569,6 +569,53 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Document versions and related information routes
+  app.get("/api/documents/:documentId/versions", async (req, res) => {
+    try {
+      const documentId = req.params.documentId;
+      const versions = await storage.getDocumentVersions(documentId);
+      res.json(versions);
+    } catch (error) {
+      console.error("Error fetching document versions:", error);
+      res.status(500).json({ message: "Failed to fetch document versions" });
+    }
+  });
+
+  app.get("/api/documents/:documentId/related", async (req, res) => {
+    try {
+      const documentId = req.params.documentId;
+      const document = await storage.getDocument(documentId);
+      if (!document) {
+        return res.status(404).json({ message: "Document not found" });
+      }
+
+      const relatedInfo: any = {};
+
+      // Get related project if exists
+      if (document.projectId) {
+        const project = await storage.getProject(document.projectId);
+        if (project) {
+          relatedInfo.project = project;
+          relatedInfo.projectId = project.id;
+        }
+      }
+
+      // Get related client if exists
+      if (document.clientId) {
+        const client = await storage.getClient(document.clientId);
+        if (client) {
+          relatedInfo.client = client;
+          relatedInfo.clientId = client.id;
+        }
+      }
+
+      res.json(relatedInfo);
+    } catch (error) {
+      console.error("Error fetching document related info:", error);
+      res.status(500).json({ message: "Failed to fetch related information" });
+    }
+  });
+
   app.delete("/api/documents/:id", async (req, res) => {
     try {
       const success = await storage.deleteDocument(req.params.id);

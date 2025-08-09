@@ -30,6 +30,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { DocumentUploadForm } from "@/components/DocumentUploadForm";
+import { DocumentPreview } from "@/components/DocumentPreview";
 import { MobileHeader } from "@/components/mobile/MobileHeader";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
@@ -42,6 +43,7 @@ export default function Documents() {
   const [selectedProjectId, setSelectedProjectId] = useState("all");
   const [isUploadOpen, setIsUploadOpen] = useState(false);
   const [expandedDocuments, setExpandedDocuments] = useState<Set<string>>(new Set());
+  const [previewDocument, setPreviewDocument] = useState<DocumentWithDetails | null>(null);
   
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -300,25 +302,13 @@ export default function Documents() {
                       </div>
                     </div>
                     <div className="flex gap-1" onClick={(e) => e.stopPropagation()}>
-                      {(document.category === 'photo' || document.fileType?.startsWith('image/')) && (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => {
-                            if (document.filePath) {
-                              window.open(document.filePath, '_blank');
-                            } else {
-                              toast({
-                                title: "Error",
-                                description: "Document file path not available",
-                                variant: "destructive",
-                              });
-                            }
-                          }}
-                        >
-                          <Eye className="h-4 w-4" />
-                        </Button>
-                      )}
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setPreviewDocument(document)}
+                      >
+                        <Eye className="h-4 w-4" />
+                      </Button>
                       <Button
                         variant="ghost"
                         size="sm"
@@ -436,6 +426,26 @@ export default function Documents() {
           })}
         </div>
       )}
+
+      {/* Document Preview Modal */}
+      <DocumentPreview
+        isOpen={!!previewDocument}
+        onClose={() => setPreviewDocument(null)}
+        document={previewDocument ? {
+          id: previewDocument.id,
+          name: previewDocument.name,
+          fileName: previewDocument.fileName,
+          fileType: previewDocument.fileType,
+          fileSize: previewDocument.fileSize,
+          description: previewDocument.description,
+          projectId: previewDocument.projectId,
+          clientId: previewDocument.clientId,
+          uploadedAt: previewDocument.createdAt,
+          uploadedBy: previewDocument.uploadedBy,
+          downloadUrl: `/api/documents/download/${previewDocument.id}`,
+          previewUrl: previewDocument.fileType?.startsWith('image/') ? `/api/documents/download/${previewDocument.id}` : undefined,
+        } : null}
+      />
     </div>
   );
 }
