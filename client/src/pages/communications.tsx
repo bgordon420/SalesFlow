@@ -6,19 +6,29 @@ import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Plus, MessageSquare, Phone, Mail, Users, FileText, Calendar, Filter, Gift, Edit, Trash2, ChevronDown, ChevronRight } from "lucide-react";
+import { Plus, MessageSquare, Phone, Mail, Users, FileText, Calendar, Filter, Gift, Edit, Trash2, ChevronDown, ChevronRight, ArrowUpDown, ArrowUp, ArrowDown } from "lucide-react";
 import CommunicationForm from "@/components/communication-form";
 import { MobileHeader } from "@/components/mobile/MobileHeader";
 import { CommunicationWithClient, Client } from "@shared/schema";
 import { apiRequest } from "@/lib/queryClient";
 import { queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+
+type SortField = 'date' | 'type' | 'subject' | 'client';
+type SortDirection = 'asc' | 'desc';
 
 export default function Communications() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [editingCommunication, setEditingCommunication] = useState<CommunicationWithClient | null>(null);
   const [clientFilter, setClientFilter] = useState("all");
+  const [typeFilter, setTypeFilter] = useState("all");
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
+  const [sortField, setSortField] = useState<SortField>('date');
+  const [sortDirection, setSortDirection] = useState<SortDirection>('desc');
   const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
   const { toast } = useToast();
 
@@ -82,6 +92,31 @@ export default function Communications() {
     setExpandedRows(newExpandedRows);
   };
 
+  const handleSort = (field: SortField) => {
+    if (sortField === field) {
+      setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
+    } else {
+      setSortField(field);
+      setSortDirection('asc');
+    }
+  };
+
+  const getSortIcon = (field: SortField) => {
+    if (sortField !== field) {
+      return <ArrowUpDown className="h-4 w-4" />;
+    }
+    return sortDirection === 'asc' ? <ArrowUp className="h-4 w-4" /> : <ArrowDown className="h-4 w-4" />;
+  };
+
+  const clearAllFilters = () => {
+    setClientFilter("all");
+    setTypeFilter("all");
+    setDateFrom("");
+    setDateTo("");
+    setSortField('date');
+    setSortDirection('desc');
+  };
+
 
 
   const handleDialogClose = () => {
@@ -132,8 +167,57 @@ export default function Communications() {
     });
   };
 
-  const filteredCommunications = communications.filter((communication: CommunicationWithClient) => {
-    return !clientFilter || clientFilter === "all" || communication.clientId === clientFilter;
+  const filteredAndSortedCommunications = communications.filter((communication: CommunicationWithClient) => {
+    // Client filter
+    const clientMatch = !clientFilter || clientFilter === "all" || communication.clientId === clientFilter;
+    
+    // Type filter
+    const typeMatch = !typeFilter || typeFilter === "all" || communication.type === typeFilter;
+    
+    // Date range filter
+    let dateMatch = true;
+    if (dateFrom || dateTo) {
+      const commDate = new Date(communication.createdAt);
+      if (dateFrom) {
+        const fromDate = new Date(dateFrom);
+        dateMatch = dateMatch && commDate >= fromDate;
+      }
+      if (dateTo) {
+        const toDate = new Date(dateTo);
+        toDate.setHours(23, 59, 59, 999); // End of day
+        dateMatch = dateMatch && commDate <= toDate;
+      }
+    }
+    
+    return clientMatch && typeMatch && dateMatch;
+  }).sort((a, b) => {
+    let aValue: any;
+    let bValue: any;
+    
+    switch (sortField) {
+      case 'date':
+        aValue = new Date(a.createdAt);
+        bValue = new Date(b.createdAt);
+        break;
+      case 'type':
+        aValue = a.type;
+        bValue = b.type;
+        break;
+      case 'subject':
+        aValue = a.subject.toLowerCase();
+        bValue = b.subject.toLowerCase();
+        break;
+      case 'client':
+        aValue = a.client.name.toLowerCase();
+        bValue = b.client.name.toLowerCase();
+        break;
+      default:
+        return 0;
+    }
+    
+    if (aValue < bValue) return sortDirection === 'asc' ? -1 : 1;
+    if (aValue > bValue) return sortDirection === 'asc' ? 1 : -1;
+    return 0;
   });
 
   return (
@@ -194,32 +278,80 @@ export default function Communications() {
           </div>
         </div>
 
-        {/* Filter Section */}
+        {/* Advanced Filter Section */}
         <Card className="mt-8">
           <CardHeader>
             <CardTitle className="flex items-center">
               <Filter className="mr-2 h-5 w-5" />
-              Filter Communications
+              Filter & Sort Communications
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-              <Select value={clientFilter} onValueChange={setClientFilter}>
-                <SelectTrigger>
-                  <SelectValue placeholder="All Clients" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Clients</SelectItem>
-                  {clients.map((client: Client) => (
-                    <SelectItem key={client.id} value={client.id}>
-                      {client.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <Button variant="outline" onClick={() => setClientFilter("all")}>
-                Clear Filter
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-3 xl:grid-cols-4">
+              {/* Client Filter */}
+              <div>
+                <Label className="text-sm font-medium mb-2 block">Client</Label>
+                <Select value={clientFilter} onValueChange={setClientFilter}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="All Clients" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Clients</SelectItem>
+                    {clients.map((client: Client) => (
+                      <SelectItem key={client.id} value={client.id}>
+                        {client.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* Type Filter */}
+              <div>
+                <Label className="text-sm font-medium mb-2 block">Type</Label>
+                <Select value={typeFilter} onValueChange={setTypeFilter}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="All Types" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Types</SelectItem>
+                    <SelectItem value="call">Call</SelectItem>
+                    <SelectItem value="email">Email</SelectItem>
+                    <SelectItem value="meeting">Meeting</SelectItem>
+                    <SelectItem value="note">Note</SelectItem>
+                    <SelectItem value="gift_interaction">Gift Interaction</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* Date From */}
+              <div>
+                <Label className="text-sm font-medium mb-2 block">From Date</Label>
+                <Input
+                  type="date"
+                  value={dateFrom}
+                  onChange={(e) => setDateFrom(e.target.value)}
+                />
+              </div>
+
+              {/* Date To */}
+              <div>
+                <Label className="text-sm font-medium mb-2 block">To Date</Label>
+                <Input
+                  type="date"
+                  value={dateTo}
+                  onChange={(e) => setDateTo(e.target.value)}
+                />
+              </div>
+            </div>
+
+            <div className="mt-4 flex gap-2">
+              <Button variant="outline" onClick={clearAllFilters}>
+                Clear All Filters
               </Button>
+              <div className="text-sm text-gray-500 flex items-center">
+                Showing {filteredAndSortedCommunications.length} of {communications.length} communications
+              </div>
             </div>
           </CardContent>
         </Card>
@@ -229,13 +361,13 @@ export default function Communications() {
           <CardHeader>
             <CardTitle className="flex items-center">
               <MessageSquare className="mr-2 h-5 w-5" />
-              Communication History ({filteredCommunications.length})
+              Communication History ({filteredAndSortedCommunications.length})
             </CardTitle>
           </CardHeader>
           <CardContent>
             {isLoading ? (
               <div className="text-center py-8">Loading communications...</div>
-            ) : filteredCommunications.length === 0 ? (
+            ) : filteredAndSortedCommunications.length === 0 ? (
               <div className="text-center py-8 text-gray-500">
                 {communications.length === 0 
                   ? "No communications found. Log your first client interaction to get started."
@@ -248,16 +380,48 @@ export default function Communications() {
                   <TableHeader>
                     <TableRow>
                       <TableHead className="w-12"></TableHead>
-                      <TableHead>Type</TableHead>
-                      <TableHead>Subject</TableHead>
-                      <TableHead>Client</TableHead>
+                      <TableHead>
+                        <Button
+                          variant="ghost"
+                          onClick={() => handleSort('type')}
+                          className="h-auto p-0 font-semibold hover:bg-transparent"
+                        >
+                          Type {getSortIcon('type')}
+                        </Button>
+                      </TableHead>
+                      <TableHead>
+                        <Button
+                          variant="ghost"
+                          onClick={() => handleSort('subject')}
+                          className="h-auto p-0 font-semibold hover:bg-transparent"
+                        >
+                          Subject {getSortIcon('subject')}
+                        </Button>
+                      </TableHead>
+                      <TableHead>
+                        <Button
+                          variant="ghost"
+                          onClick={() => handleSort('client')}
+                          className="h-auto p-0 font-semibold hover:bg-transparent"
+                        >
+                          Client {getSortIcon('client')}
+                        </Button>
+                      </TableHead>
                       <TableHead>Project</TableHead>
-                      <TableHead>Date</TableHead>
+                      <TableHead>
+                        <Button
+                          variant="ghost"
+                          onClick={() => handleSort('date')}
+                          className="h-auto p-0 font-semibold hover:bg-transparent"
+                        >
+                          Date {getSortIcon('date')}
+                        </Button>
+                      </TableHead>
                       <TableHead className="text-right">Actions</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {filteredCommunications.map((communication: CommunicationWithClient) => {
+                    {filteredAndSortedCommunications.map((communication: CommunicationWithClient) => {
                       const isExpanded = expandedRows.has(communication.id);
                       return (
                         <>

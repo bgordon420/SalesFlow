@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Plus, Briefcase, Edit, Trash2, Calendar, DollarSign, Eye } from "lucide-react";
+import { Plus, Briefcase, Edit, Trash2, Calendar, DollarSign, Eye, ArrowUpDown, ArrowUp, ArrowDown, Filter } from "lucide-react";
 import { Link } from "wouter";
 import ProjectForm from "@/components/project-form";
 import { MobileHeader } from "@/components/mobile/MobileHeader";
@@ -15,23 +15,25 @@ import { apiRequest } from "@/lib/queryClient";
 import { queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { getStatusColor, getStatusLabel, getAllStatuses } from "@/lib/statusUtils";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+
+type SortField = 'name' | 'client' | 'status' | 'value' | 'startDate' | 'endDate';
+type SortDirection = 'asc' | 'desc';
 
 export default function Projects() {
   const [statusFilter, setStatusFilter] = useState("all");
+  const [clientNameFilter, setClientNameFilter] = useState("");
+  const [valueMin, setValueMin] = useState("");
+  const [valueMax, setValueMax] = useState("");
+  const [sortField, setSortField] = useState<SortField>('startDate');
+  const [sortDirection, setSortDirection] = useState<SortDirection>('desc');
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingProject, setEditingProject] = useState<ProjectWithClient | null>(null);
   const { toast } = useToast();
 
   const { data: projects = [], isLoading } = useQuery<ProjectWithClient[]>({
-    queryKey: ["/api/projects", statusFilter],
-    queryFn: () => {
-      const params = new URLSearchParams();
-      if (statusFilter && statusFilter !== "all") {
-        params.append("status", statusFilter);
-      }
-      const url = `/api/projects${params.toString() ? `?${params.toString()}` : ''}`;
-      return fetch(url).then(res => res.json());
-    },
+    queryKey: ["/api/projects"],
   });
 
   const deleteProjectMutation = useMutation({
@@ -140,8 +142,92 @@ export default function Projects() {
     updateStatusMutation.mutate({ id: projectId, status: newStatus });
   };
 
-  const filteredProjects = projects.filter((project: ProjectWithClient) => {
-    return !statusFilter || statusFilter === "all" || project.status === statusFilter;
+  const handleSort = (field: SortField) => {
+    if (sortField === field) {
+      setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
+    } else {
+      setSortField(field);
+      setSortDirection('asc');
+    }
+  };
+
+  const getSortIcon = (field: SortField) => {
+    if (sortField !== field) {
+      return <ArrowUpDown className="h-4 w-4" />;
+    }
+    return sortDirection === 'asc' ? <ArrowUp className="h-4 w-4" /> : <ArrowDown className="h-4 w-4" />;
+  };
+
+  const clearAllFilters = () => {
+    setStatusFilter("all");
+    setClientNameFilter("");
+    setValueMin("");
+    setValueMax("");
+    setSortField('startDate');
+    setSortDirection('desc');
+  };
+
+  // Filter and sort projects
+  const filteredAndSortedProjects = projects.filter((project: ProjectWithClient) => {
+    // Status filter
+    const statusMatch = statusFilter === "all" || project.status === statusFilter;
+    
+    // Client name filter
+    const clientMatch = !clientNameFilter || 
+      project.client.name.toLowerCase().includes(clientNameFilter.toLowerCase()) ||
+      project.client.company.toLowerCase().includes(clientNameFilter.toLowerCase());
+    
+    // Value range filter
+    let valueMatch = true;
+    if (valueMin || valueMax) {
+      const projectValue = parseFloat(project.estimatedValue || "0");
+      if (valueMin) {
+        const minValue = parseFloat(valueMin);
+        valueMatch = valueMatch && projectValue >= minValue;
+      }
+      if (valueMax) {
+        const maxValue = parseFloat(valueMax);
+        valueMatch = valueMatch && projectValue <= maxValue;
+      }
+    }
+    
+    return statusMatch && clientMatch && valueMatch;
+  }).sort((a, b) => {
+    let aValue: any;
+    let bValue: any;
+    
+    switch (sortField) {
+      case 'name':
+        aValue = a.name.toLowerCase();
+        bValue = b.name.toLowerCase();
+        break;
+      case 'client':
+        aValue = a.client.name.toLowerCase();
+        bValue = b.client.name.toLowerCase();
+        break;
+      case 'status':
+        aValue = a.status;
+        bValue = b.status;
+        break;
+      case 'value':
+        aValue = parseFloat(a.estimatedValue || "0");
+        bValue = parseFloat(b.estimatedValue || "0");
+        break;
+      case 'startDate':
+        aValue = a.startDate ? new Date(a.startDate) : new Date(0);
+        bValue = b.startDate ? new Date(b.startDate) : new Date(0);
+        break;
+      case 'endDate':
+        aValue = a.endDate ? new Date(a.endDate) : new Date(0);
+        bValue = b.endDate ? new Date(b.endDate) : new Date(0);
+        break;
+      default:
+        return 0;
+    }
+    
+    if (aValue < bValue) return sortDirection === 'asc' ? -1 : 1;
+    if (aValue > bValue) return sortDirection === 'asc' ? 1 : -1;
+    return 0;
   });
 
   return (
@@ -181,29 +267,75 @@ export default function Projects() {
           </div>
         </div>
 
-        {/* Filters */}
+        {/* Advanced Filter Section */}
         <Card className="mt-8">
           <CardHeader>
-            <CardTitle>Filter Projects</CardTitle>
+            <CardTitle className="flex items-center">
+              <Filter className="mr-2 h-5 w-5" />
+              Filter & Sort Projects
+            </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-              <Select value={statusFilter} onValueChange={setStatusFilter}>
-                <SelectTrigger>
-                  <SelectValue placeholder="All Statuses" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Statuses</SelectItem>
-                  {getAllStatuses().map(status => (
-                    <SelectItem key={status} value={status}>
-                      {getStatusLabel(status)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <Button variant="outline" onClick={() => setStatusFilter("all")}>
-                Clear Filters
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-3 xl:grid-cols-4">
+              {/* Status Filter */}
+              <div>
+                <Label className="text-sm font-medium mb-2 block">Status</Label>
+                <Select value={statusFilter} onValueChange={setStatusFilter}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="All Status" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Status</SelectItem>
+                    {getAllStatuses().map((status) => (
+                      <SelectItem key={status} value={status}>
+                        {getStatusLabel(status)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* Client Name Filter */}
+              <div>
+                <Label className="text-sm font-medium mb-2 block">Client/Company</Label>
+                <Input
+                  type="text"
+                  placeholder="Search client or company..."
+                  value={clientNameFilter}
+                  onChange={(e) => setClientNameFilter(e.target.value)}
+                />
+              </div>
+
+              {/* Value Min */}
+              <div>
+                <Label className="text-sm font-medium mb-2 block">Min Value ($)</Label>
+                <Input
+                  type="number"
+                  placeholder="0"
+                  value={valueMin}
+                  onChange={(e) => setValueMin(e.target.value)}
+                />
+              </div>
+
+              {/* Value Max */}
+              <div>
+                <Label className="text-sm font-medium mb-2 block">Max Value ($)</Label>
+                <Input
+                  type="number"
+                  placeholder="No limit"
+                  value={valueMax}
+                  onChange={(e) => setValueMax(e.target.value)}
+                />
+              </div>
+            </div>
+
+            <div className="mt-4 flex gap-2">
+              <Button variant="outline" onClick={clearAllFilters}>
+                Clear All Filters
               </Button>
+              <div className="text-sm text-gray-500 flex items-center">
+                Showing {filteredAndSortedProjects.length} of {projects.length} projects
+              </div>
             </div>
           </CardContent>
         </Card>
@@ -213,13 +345,13 @@ export default function Projects() {
           <CardHeader>
             <CardTitle className="flex items-center">
               <Briefcase className="mr-2 h-5 w-5" />
-              Project Pipeline ({filteredProjects.length})
+              Project Pipeline ({filteredAndSortedProjects.length})
             </CardTitle>
           </CardHeader>
           <CardContent>
             {isLoading ? (
               <div className="text-center py-8">Loading projects...</div>
-            ) : filteredProjects.length === 0 ? (
+            ) : filteredAndSortedProjects.length === 0 ? (
               <div className="text-center py-8 text-gray-500">
                 {projects.length === 0 ? "No projects found. Add your first project to get started." : "No projects match your filter criteria."}
               </div>
@@ -228,17 +360,57 @@ export default function Projects() {
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Project Name</TableHead>
-                      <TableHead>Client</TableHead>
-                      <TableHead>Status</TableHead>
-                      <TableHead>Estimated Value</TableHead>
-                      <TableHead>Timeline</TableHead>
+                      <TableHead>
+                        <Button
+                          variant="ghost"
+                          onClick={() => handleSort('name')}
+                          className="h-auto p-0 font-semibold hover:bg-transparent"
+                        >
+                          Project Name {getSortIcon('name')}
+                        </Button>
+                      </TableHead>
+                      <TableHead>
+                        <Button
+                          variant="ghost"
+                          onClick={() => handleSort('client')}
+                          className="h-auto p-0 font-semibold hover:bg-transparent"
+                        >
+                          Client {getSortIcon('client')}
+                        </Button>
+                      </TableHead>
+                      <TableHead>
+                        <Button
+                          variant="ghost"
+                          onClick={() => handleSort('status')}
+                          className="h-auto p-0 font-semibold hover:bg-transparent"
+                        >
+                          Status {getSortIcon('status')}
+                        </Button>
+                      </TableHead>
+                      <TableHead>
+                        <Button
+                          variant="ghost"
+                          onClick={() => handleSort('value')}
+                          className="h-auto p-0 font-semibold hover:bg-transparent"
+                        >
+                          Estimated Value {getSortIcon('value')}
+                        </Button>
+                      </TableHead>
+                      <TableHead>
+                        <Button
+                          variant="ghost"
+                          onClick={() => handleSort('startDate')}
+                          className="h-auto p-0 font-semibold hover:bg-transparent"
+                        >
+                          Timeline {getSortIcon('startDate')}
+                        </Button>
+                      </TableHead>
                       <TableHead>Description</TableHead>
                       <TableHead className="text-right">Actions</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {filteredProjects.map((project: ProjectWithClient) => (
+                    {filteredAndSortedProjects.map((project: ProjectWithClient) => (
                       <TableRow key={`${project.id}-${project.status}`}>
                         <TableCell className="font-medium">{project.name}</TableCell>
                         <TableCell>{project.client.name}</TableCell>

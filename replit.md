@@ -10,6 +10,14 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes
 
+**Advanced Filtering and Sorting Implementation (August 2025)**
+- Added comprehensive filtering system for Communications with date range, type, and client filters
+- Implemented sortable column headers for Communications (date, type, subject, client)
+- Enhanced Projects page with advanced filters for status, client/company search, and value range
+- Added sortable columns for Projects (name, client, status, value, start date)
+- Integrated filter result counts and "Clear All Filters" functionality
+- Improved data navigation and usability across all list views
+
 **Expandable Content Implementation (August 2025)**
 - Implemented expandable rows for Communications list to eliminate horizontal scrolling
 - Added detail views that show full content, ROI tracking data, and gift interaction details
