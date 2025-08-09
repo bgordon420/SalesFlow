@@ -7,7 +7,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { QuickActionsFAB } from "@/components/mobile/QuickActionsFAB";
 import { MobileBottomNav } from "@/components/mobile/MobileBottomNav";
-import { OfflineIndicator } from "@/components/mobile/OfflineIndicator";
+
 import NotFound from "@/pages/not-found";
 import Landing from "@/pages/landing";
 import Home from "@/pages/home";
@@ -73,7 +73,6 @@ function Router() {
       </div>
 
       {/* Mobile-specific components */}
-      <OfflineIndicator />
       <QuickActionsFAB />
       <MobileBottomNav />
     </div>
