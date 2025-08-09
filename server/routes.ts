@@ -790,6 +790,155 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Analytics export endpoint
+  app.get("/api/analytics/export", async (req, res) => {
+    try {
+      const { startDate, endDate } = req.query;
+      const start = startDate ? new Date(startDate as string) : new Date(Date.now() - 90 * 24 * 60 * 60 * 1000);
+      const end = endDate ? new Date(endDate as string) : new Date();
+
+      // Fetch all data
+      const [clients, projects, communications, giftInteractions] = await Promise.all([
+        storage.getClients(),
+        storage.getProjects(),
+        storage.getCommunications(),
+        storage.getGiftInteractions()
+      ]);
+
+      // Filter data by date range
+      const filteredProjects = projects.filter((project: any) => {
+        if (!project.startDate) return false;
+        const projectDate = new Date(project.startDate);
+        return projectDate >= start && projectDate <= end;
+      });
+
+      const filteredCommunications = communications.filter((comm: any) => {
+        const commDate = new Date(comm.createdAt);
+        return commDate >= start && commDate <= end;
+      });
+
+      const filteredGiftInteractions = giftInteractions.filter((gi: any) => {
+        if (!gi.createdAt) return false;
+        const giDate = new Date(gi.createdAt);
+        return giDate >= start && giDate <= end;
+      });
+
+      // Calculate metrics
+      const totalRevenue = filteredProjects.reduce((sum: number, p: any) => sum + parseFloat(p.estimatedValue || '0'), 0);
+      const completedProjects = filteredProjects.filter((p: any) => p.status === 'complete').length;
+      const averageProjectValue = filteredProjects.length > 0 ? totalRevenue / filteredProjects.length : 0;
+      const totalCommissions = totalRevenue * 0.03; // 3% commission rate
+      
+      // Gift interaction ROI
+      const totalGiftSpend = filteredGiftInteractions.reduce((sum: number, gi: any) => sum + parseFloat(gi.expense || '0'), 0);
+      const giftInteractionROI = totalGiftSpend > 0 ? ((totalRevenue - totalGiftSpend) / totalGiftSpend) * 100 : 0;
+      
+      // Average payback period (simplified calculation)
+      const averagePaybackPeriod = filteredGiftInteractions.length > 0 ? 
+        filteredGiftInteractions.reduce((sum: number, gi: any) => {
+          const giDate = new Date(gi.createdAt || Date.now());
+          const relatedProjects = filteredProjects.filter((p: any) => p.clientId === gi.clientId);
+          if (relatedProjects.length === 0) return sum + 6; // Default 6 months if no projects
+          
+          const nextProject = relatedProjects.find((p: any) => {
+            const projectDate = new Date(p.startDate || Date.now());
+            return projectDate > giDate;
+          });
+          
+          if (nextProject && nextProject.startDate) {
+            const projectDate = new Date(nextProject.startDate);
+            const monthsDiff = (projectDate.getTime() - giDate.getTime()) / (1000 * 60 * 60 * 24 * 30);
+            return sum + Math.max(0, monthsDiff);
+          }
+          return sum + 6; // Default 6 months
+        }, 0) / filteredGiftInteractions.length : 0;
+
+      // Client categories
+      const clientsByCategory = clients.reduce((acc: Record<string, number>, client: any) => {
+        const category = client.category || 'other';
+        acc[category] = (acc[category] || 0) + 1;
+        return acc;
+      }, {} as Record<string, number>);
+
+      // Projects by status
+      const projectsByStatus = filteredProjects.reduce((acc: Record<string, number>, project: any) => {
+        const status = project.status || 'unknown';
+        acc[status] = (acc[status] || 0) + 1;
+        return acc;
+      }, {} as Record<string, number>);
+
+      // Monthly revenue (last 12 months within the range)
+      const monthlyRevenue = [];
+      const monthStart = new Date(start);
+      monthStart.setDate(1);
+      
+      while (monthStart <= end) {
+        const monthEnd = new Date(monthStart);
+        monthEnd.setMonth(monthEnd.getMonth() + 1);
+        monthEnd.setDate(0);
+        
+        const monthProjects = filteredProjects.filter((project: any) => {
+          if (!project.startDate) return false;
+          const projectDate = new Date(project.startDate);
+          return projectDate >= monthStart && projectDate <= monthEnd;
+        });
+        
+        const monthRevenue = monthProjects.reduce((sum: number, p: any) => sum + parseFloat(p.estimatedValue || '0'), 0);
+        
+        monthlyRevenue.push({
+          month: monthStart.toLocaleDateString('en-US', { year: 'numeric', month: 'short' }),
+          revenue: monthRevenue
+        });
+        
+        monthStart.setMonth(monthStart.getMonth() + 1);
+      }
+
+      // Top clients by project value
+      const clientProjectValues = clients.map((client: any) => {
+        const clientProjects = filteredProjects.filter((p: any) => p.clientId === client.id);
+        const totalValue = clientProjects.reduce((sum: number, p: any) => sum + parseFloat(p.estimatedValue || '0'), 0);
+        return {
+          name: client.name,
+          company: client.contactPerson || client.name, // Use contactPerson as company since company field doesn't exist
+          totalValue
+        };
+      }).filter((client: any) => client.totalValue > 0)
+        .sort((a: any, b: any) => b.totalValue - a.totalValue)
+        .slice(0, 10);
+
+      // Recent activities (simplified)
+      const recentActivities = filteredCommunications
+        .sort((a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+        .slice(0, 10)
+        .map((comm: any) => ({
+          type: comm.type || 'communication',
+          description: `${comm.type || 'Communication'} with ${clients.find((c: any) => c.id === comm.clientId)?.name || 'Unknown'}`,
+          date: comm.createdAt
+        }));
+
+      const analyticsData = {
+        totalClients: clients.length,
+        activeProjects: filteredProjects.filter(p => p.status !== 'complete' && p.status !== 'lost').length,
+        totalRevenue,
+        completedProjects,
+        averageProjectValue,
+        totalCommissions,
+        giftInteractionROI,
+        averagePaybackPeriod,
+        clientsByCategory,
+        projectsByStatus,
+        monthlyRevenue,
+        topClients: clientProjectValues,
+        recentActivities
+      };
+
+      res.json(analyticsData);
+    } catch (error) {
+      console.error("Error generating analytics export data:", error);
+      res.status(500).json({ message: "Failed to generate analytics export data" });
+    }
+  });
+
   // Global search endpoint
   app.get("/api/search", async (req, res) => {
     try {

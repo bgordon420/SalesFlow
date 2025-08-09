@@ -6,6 +6,8 @@ import { DesktopSearch } from "@/components/DesktopSearch";
 import { permissionManager, Permission } from "@/lib/permissions";
 import { logSystemAction, AuditAction } from "@/lib/auditLogger";
 import { Button } from "@/components/ui/button";
+import { AnalyticsExport } from "@/components/AnalyticsExport";
+import { useToast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
 import { RoleSwitcher } from "@/components/RoleSwitcher";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -66,6 +68,7 @@ export default function Dashboard() {
   const [isProjectDialogOpen, setIsProjectDialogOpen] = useState(false);
   const [isCommunicationDialogOpen, setIsCommunicationDialogOpen] = useState(false);
   const queryClient = useQueryClient();
+  const { toast } = useToast();
 
   const { data: metrics, isLoading } = useQuery<DashboardMetrics>({
     queryKey: ["/api/dashboard/metrics"],
@@ -303,10 +306,13 @@ export default function Dashboard() {
               <DesktopSearch />
             </div>
             {permissionManager.hasPermission(Permission.EXPORT_REPORTS) && (
-              <Button variant="outline" onClick={handleExportClients} className="modern-button">
-                <Download className="mr-2 h-4 w-4" />
-                Export Data
-              </Button>
+              <>
+                <AnalyticsExport />
+                <Button variant="outline" onClick={handleExportClients} className="modern-button">
+                  <Download className="mr-2 h-4 w-4" />
+                  Export Data
+                </Button>
+              </>
             )}
             <Button 
               onClick={() => setIsClientDialogOpen(true)}

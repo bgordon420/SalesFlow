@@ -80,6 +80,7 @@ export interface IStorage {
   createCommunication(communication: InsertCommunication): Promise<Communication>;
   updateCommunication(id: string, communication: Partial<InsertCommunication>): Promise<Communication | undefined>;
   deleteCommunication(id: string): Promise<boolean>;
+  getGiftInteractions(): Promise<Communication[]>;
 
   // Project collaboration operations
   getProjectConversations(projectId: string): Promise<ProjectConversationWithUser[]>;
@@ -360,6 +361,14 @@ export class DatabaseStorage implements IStorage {
   async deleteCommunication(id: string): Promise<boolean> {
     const result = await db.delete(communications).where(eq(communications.id, id));
     return (result.rowCount ?? 0) > 0;
+  }
+
+  async getGiftInteractions(): Promise<Communication[]> {
+    return await db
+      .select()
+      .from(communications)
+      .where(eq(communications.type, 'gift_interaction'))
+      .orderBy(desc(communications.createdAt));
   }
 
   // Project collaboration operations
