@@ -12,7 +12,10 @@ import {
   Filter,
   X,
   Eye,
-  Image
+  Image,
+  ChevronDown,
+  ChevronRight,
+  FileIcon
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -38,6 +41,7 @@ export default function Documents() {
   const [selectedClientId, setSelectedClientId] = useState("all");
   const [selectedProjectId, setSelectedProjectId] = useState("all");
   const [isUploadOpen, setIsUploadOpen] = useState(false);
+  const [expandedDocuments, setExpandedDocuments] = useState<Set<string>>(new Set());
   
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -102,6 +106,16 @@ export default function Documents() {
     setSearchTerm("");
     setSelectedClientId("all");
     setSelectedProjectId("all");
+  };
+
+  const toggleDocumentExpansion = (documentId: string) => {
+    const newExpandedDocuments = new Set(expandedDocuments);
+    if (newExpandedDocuments.has(documentId)) {
+      newExpandedDocuments.delete(documentId);
+    } else {
+      newExpandedDocuments.add(documentId);
+    }
+    setExpandedDocuments(newExpandedDocuments);
   };
 
   const getFileIcon = (fileType: string) => {
@@ -248,28 +262,72 @@ export default function Documents() {
           </CardContent>
         </Card>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filteredDocuments.map((document) => (
-            <Card key={document.id} className="hover:shadow-md transition-shadow">
-              <CardHeader className="pb-3">
-                <div className="flex justify-between items-start">
-                  <div className="flex items-center gap-2">
-                    <span className="text-2xl">{getFileIcon(document.fileType || "application/octet-stream")}</span>
-                    <div className="flex-1 min-w-0">
-                      <CardTitle className="text-base truncate">{document.name}</CardTitle>
-                      <CardDescription className="text-sm">
-                        {formatFileSize(document.fileSize || 0)}
-                      </CardDescription>
+        <div className="space-y-4">
+          {filteredDocuments.map((document) => {
+            const isExpanded = expandedDocuments.has(document.id);
+            return (
+              <Card key={document.id} className="hover:shadow-md transition-shadow">
+                <CardHeader className="pb-3 cursor-pointer" onClick={() => toggleDocumentExpansion(document.id)}>
+                  <div className="flex justify-between items-start">
+                    <div className="flex items-center gap-3">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-8 w-8 p-0"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          toggleDocumentExpansion(document.id);
+                        }}
+                      >
+                        {isExpanded ? (
+                          <ChevronDown className="h-4 w-4" />
+                        ) : (
+                          <ChevronRight className="h-4 w-4" />
+                        )}
+                      </Button>
+                      <span className="text-2xl">{getFileIcon(document.fileType || "application/octet-stream")}</span>
+                      <div className="flex-1 min-w-0">
+                        <CardTitle className="text-base truncate">{document.name}</CardTitle>
+                        <CardDescription className="text-sm">
+                          {formatFileSize(document.fileSize || 0)} • {document.category}
+                        </CardDescription>
+                        {/* Show truncated description in collapsed view */}
+                        {document.description && !isExpanded && (
+                          <p className="text-sm text-muted-foreground mt-1 truncate">
+                            {document.description}
+                          </p>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                  <div className="flex gap-1">
-                    {(document.category === 'photo' || document.fileType?.startsWith('image/')) && (
+                    <div className="flex gap-1" onClick={(e) => e.stopPropagation()}>
+                      {(document.category === 'photo' || document.fileType?.startsWith('image/')) && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => {
+                            if (document.filePath) {
+                              window.open(document.filePath, '_blank');
+                            } else {
+                              toast({
+                                title: "Error",
+                                description: "Document file path not available",
+                                variant: "destructive",
+                              });
+                            }
+                          }}
+                        >
+                          <Eye className="h-4 w-4" />
+                        </Button>
+                      )}
                       <Button
                         variant="ghost"
                         size="sm"
                         onClick={() => {
                           if (document.filePath) {
-                            window.open(document.filePath, '_blank');
+                            const link = window.document.createElement('a');
+                            link.href = document.filePath;
+                            link.download = document.fileName || document.name;
+                            link.click();
                           } else {
                             toast({
                               title: "Error",
@@ -279,92 +337,103 @@ export default function Documents() {
                           }
                         }}
                       >
-                        <Eye className="h-4 w-4" />
+                        <Download className="h-4 w-4" />
                       </Button>
-                    )}
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => {
-                        if (document.filePath) {
-                          const link = window.document.createElement('a');
-                          link.href = document.filePath;
-                          link.download = document.fileName || document.name;
-                          link.click();
-                        } else {
-                          toast({
-                            title: "Error",
-                            description: "Document file path not available",
-                            variant: "destructive",
-                          });
-                        }
-                      }}
-                    >
-                      <Download className="h-4 w-4" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => handleDeleteDocument(document.id)}
-                      disabled={deleteDocumentMutation.isPending}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  </div>
-                </div>
-              </CardHeader>
-              
-              <CardContent className="pt-0">
-                <div className="space-y-3">
-                  <div>
-                    <Badge variant="secondary" className="text-xs">
-                      {document.category}
-                    </Badge>
-                  </div>
-
-                  {document.description && (
-                    <p className="text-sm text-muted-foreground line-clamp-2">
-                      {document.description}
-                    </p>
-                  )}
-
-                  <div className="space-y-2 text-xs text-muted-foreground">
-                    {document.client && (
-                      <div className="flex items-center gap-1">
-                        <span>Client:</span>
-                        <Link href={`/clients/${document.client.id}`}>
-                          <span className="text-blue-600 hover:underline">
-                            {document.client.name}
-                          </span>
-                        </Link>
-                      </div>
-                    )}
-                    
-                    {document.project && (
-                      <div className="flex items-center gap-1">
-                        <span>Project:</span>
-                        <Link href={`/projects/${document.project.id}`}>
-                          <span className="text-blue-600 hover:underline">
-                            {document.project.name}
-                          </span>
-                        </Link>
-                      </div>
-                    )}
-
-                    <div className="flex items-center gap-2">
-                      <User className="h-3 w-3" />
-                      <span>{document.uploadedByUser.firstName} {document.uploadedByUser.lastName}</span>
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                      <Calendar className="h-3 w-3" />
-                      <span>{format(new Date(document.createdAt), "MMM dd, yyyy")}</span>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => handleDeleteDocument(document.id)}
+                        disabled={deleteDocumentMutation.isPending}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
                     </div>
                   </div>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
+                </CardHeader>
+                
+                {isExpanded && (
+                  <CardContent className="pt-0 border-t">
+                    <div className="space-y-4">
+                      {document.description && (
+                        <div>
+                          <h4 className="font-semibold text-sm text-gray-700 mb-2">Description:</h4>
+                          <p className="text-sm text-gray-900 whitespace-pre-wrap">{document.description}</p>
+                        </div>
+                      )}
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                        <div>
+                          <span className="font-medium text-gray-600">File Name:</span>
+                          <p className="mt-1 break-words">{document.fileName || document.name}</p>
+                        </div>
+
+                        <div>
+                          <span className="font-medium text-gray-600">File Type:</span>
+                          <p className="mt-1">{document.fileType || 'Unknown'}</p>
+                        </div>
+
+                        <div>
+                          <span className="font-medium text-gray-600">File Size:</span>
+                          <p className="mt-1">{formatFileSize(document.fileSize || 0)}</p>
+                        </div>
+
+                        <div>
+                          <span className="font-medium text-gray-600">Category:</span>
+                          <p className="mt-1">
+                            <Badge variant="secondary" className="text-xs">
+                              {document.category}
+                            </Badge>
+                          </p>
+                        </div>
+
+                        {document.client && (
+                          <div>
+                            <span className="font-medium text-gray-600">Client:</span>
+                            <p className="mt-1">
+                              <Link href={`/clients/${document.client.id}`}>
+                                <span className="text-blue-600 hover:underline">
+                                  {document.client.name}
+                                </span>
+                              </Link>
+                            </p>
+                          </div>
+                        )}
+                        
+                        {document.project && (
+                          <div>
+                            <span className="font-medium text-gray-600">Project:</span>
+                            <p className="mt-1">
+                              <Link href={`/projects/${document.project.id}`}>
+                                <span className="text-blue-600 hover:underline">
+                                  {document.project.name}
+                                </span>
+                              </Link>
+                            </p>
+                          </div>
+                        )}
+
+                        <div>
+                          <span className="font-medium text-gray-600">Uploaded By:</span>
+                          <p className="mt-1 flex items-center gap-1">
+                            <User className="h-3 w-3" />
+                            {document.uploadedByUser.firstName} {document.uploadedByUser.lastName}
+                          </p>
+                        </div>
+
+                        <div>
+                          <span className="font-medium text-gray-600">Upload Date:</span>
+                          <p className="mt-1 flex items-center gap-1">
+                            <Calendar className="h-3 w-3" />
+                            {format(new Date(document.createdAt), "MMM dd, yyyy 'at' h:mm a")}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  </CardContent>
+                )}
+              </Card>
+            );
+          })}
         </div>
       )}
     </div>

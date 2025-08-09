@@ -10,6 +10,13 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes
 
+**Expandable Content Implementation (August 2025)**
+- Implemented expandable rows for Communications list to eliminate horizontal scrolling
+- Added detail views that show full content, ROI tracking data, and gift interaction details
+- Transformed Documents from grid cards to expandable list items with comprehensive detail views
+- Users can now read full content without truncation by clicking to expand rows/cards
+- Improved mobile and desktop readability with organized, structured information display
+
 **Dashboard Quick Actions Modal Implementation (August 2025)**
 - Converted dashboard quick action buttons from page redirects to popup modal forms
 - Root path "/" now displays Dashboard with modal functionality as the homepage

@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Plus, MessageSquare, Phone, Mail, Users, FileText, Calendar, Filter, Gift, Edit, Trash2 } from "lucide-react";
+import { Plus, MessageSquare, Phone, Mail, Users, FileText, Calendar, Filter, Gift, Edit, Trash2, ChevronDown, ChevronRight } from "lucide-react";
 import CommunicationForm from "@/components/communication-form";
 import { MobileHeader } from "@/components/mobile/MobileHeader";
 import { CommunicationWithClient, Client } from "@shared/schema";
@@ -19,6 +19,7 @@ export default function Communications() {
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [editingCommunication, setEditingCommunication] = useState<CommunicationWithClient | null>(null);
   const [clientFilter, setClientFilter] = useState("all");
+  const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
   const { toast } = useToast();
 
   const { data: communications = [], isLoading } = useQuery<CommunicationWithClient[]>({
@@ -69,6 +70,16 @@ export default function Communications() {
   const handleEditSuccess = () => {
     setEditDialogOpen(false);
     setEditingCommunication(null);
+  };
+
+  const toggleRowExpansion = (communicationId: string) => {
+    const newExpandedRows = new Set(expandedRows);
+    if (newExpandedRows.has(communicationId)) {
+      newExpandedRows.delete(communicationId);
+    } else {
+      newExpandedRows.add(communicationId);
+    }
+    setExpandedRows(newExpandedRows);
   };
 
 
@@ -236,84 +247,140 @@ export default function Communications() {
                 <Table>
                   <TableHeader>
                     <TableRow>
+                      <TableHead className="w-12"></TableHead>
                       <TableHead>Type</TableHead>
                       <TableHead>Subject</TableHead>
                       <TableHead>Client</TableHead>
                       <TableHead>Project</TableHead>
                       <TableHead>Date</TableHead>
-                      <TableHead>Content</TableHead>
                       <TableHead className="text-right">Actions</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {filteredCommunications.map((communication: CommunicationWithClient) => (
-                      <TableRow key={communication.id}>
-                        <TableCell>
-                          <Badge className={getTypeColor(communication.type)}>
-                            <div className="flex items-center space-x-1">
-                              {getTypeIcon(communication.type)}
-                              <span className="ml-1">
-                                {communication.type === 'gift_interaction' ? 'Gift' : communication.type.charAt(0).toUpperCase() + communication.type.slice(1)}
-                              </span>
-                            </div>
-                          </Badge>
-                        </TableCell>
-                        <TableCell className="font-medium">{communication.subject}</TableCell>
-                        <TableCell>{communication.client.name}</TableCell>
-                        <TableCell>
-                          {communication.project ? communication.project.name : '-'}
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex items-center text-sm">
-                            <Calendar className="mr-1 h-3 w-3" />
-                            {formatDate(communication.createdAt)}
-                          </div>
-                        </TableCell>
-                        <TableCell className="max-w-xs">
-                          <div className="space-y-1">
-                            <div className="truncate" title={communication.content}>
-                              {communication.content}
-                            </div>
-                            {communication.type === 'gift_interaction' && (
-                              <div className="text-xs text-gray-500 space-y-1">
-                                {communication.giftType && (
-                                  <div>Type: {communication.giftType.replace(/_/g, ' ')}</div>
+                    {filteredCommunications.map((communication: CommunicationWithClient) => {
+                      const isExpanded = expandedRows.has(communication.id);
+                      return (
+                        <>
+                          <TableRow key={communication.id} className="cursor-pointer hover:bg-gray-50">
+                            <TableCell>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => toggleRowExpansion(communication.id)}
+                                className="h-8 w-8 p-0"
+                              >
+                                {isExpanded ? (
+                                  <ChevronDown className="h-4 w-4" />
+                                ) : (
+                                  <ChevronRight className="h-4 w-4" />
                                 )}
-                                {communication.expense && (
-                                  <div className="font-semibold text-green-600">
-                                    Cost: ${parseFloat(communication.expense).toFixed(2)}
-                                  </div>
-                                )}
-                                {communication.expectedOutcome && (
-                                  <div>Expected: {communication.expectedOutcome.length > 50 ? communication.expectedOutcome.substring(0, 50) + '...' : communication.expectedOutcome}</div>
-                                )}
+                              </Button>
+                            </TableCell>
+                            <TableCell>
+                              <Badge className={getTypeColor(communication.type)}>
+                                <div className="flex items-center space-x-1">
+                                  {getTypeIcon(communication.type)}
+                                  <span className="ml-1">
+                                    {communication.type === 'gift_interaction' ? 'Gift' : communication.type.charAt(0).toUpperCase() + communication.type.slice(1)}
+                                  </span>
+                                </div>
+                              </Badge>
+                            </TableCell>
+                            <TableCell 
+                              className="font-medium cursor-pointer"
+                              onClick={() => toggleRowExpansion(communication.id)}
+                            >
+                              <div className="truncate max-w-xs" title={communication.subject}>
+                                {communication.subject}
                               </div>
-                            )}
-                          </div>
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <div className="flex items-center justify-end gap-2">
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() => handleEdit(communication)}
-                              className="h-8 w-8 p-0"
-                            >
-                              <Edit className="h-4 w-4" />
-                            </Button>
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() => handleDelete(communication.id)}
-                              disabled={deleteCommunicationMutation.isPending}
-                              className="h-8 w-8 p-0"
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    ))}
+                            </TableCell>
+                            <TableCell>{communication.client.name}</TableCell>
+                            <TableCell>
+                              {communication.project ? communication.project.name : '-'}
+                            </TableCell>
+                            <TableCell>
+                              <div className="flex items-center text-sm">
+                                <Calendar className="mr-1 h-3 w-3" />
+                                {formatDate(communication.createdAt)}
+                              </div>
+                            </TableCell>
+                            <TableCell className="text-right">
+                              <div className="flex items-center justify-end gap-2">
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => handleEdit(communication)}
+                                  className="h-8 w-8 p-0"
+                                >
+                                  <Edit className="h-4 w-4" />
+                                </Button>
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => handleDelete(communication.id)}
+                                  disabled={deleteCommunicationMutation.isPending}
+                                  className="h-8 w-8 p-0"
+                                >
+                                  <Trash2 className="h-4 w-4" />
+                                </Button>
+                              </div>
+                            </TableCell>
+                          </TableRow>
+                          {isExpanded && (
+                            <TableRow key={`${communication.id}-expanded`}>
+                              <TableCell colSpan={7} className="bg-gray-50 border-t-0">
+                                <div className="py-4 space-y-4">
+                                  <div>
+                                    <h4 className="font-semibold text-sm text-gray-700 mb-2">Content:</h4>
+                                    <p className="text-sm text-gray-900 whitespace-pre-wrap">{communication.content}</p>
+                                  </div>
+                                  
+                                  {communication.type === 'gift_interaction' && (
+                                    <div className="border-t pt-4">
+                                      <h4 className="font-semibold text-sm text-gray-700 mb-3">Gift Interaction Details:</h4>
+                                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                                        {communication.giftType && (
+                                          <div>
+                                            <span className="font-medium text-gray-600">Gift Type:</span>
+                                            <p className="mt-1">{communication.giftType.replace(/_/g, ' ')}</p>
+                                          </div>
+                                        )}
+                                        {communication.expense && (
+                                          <div>
+                                            <span className="font-medium text-gray-600">Expense:</span>
+                                            <p className="mt-1 font-semibold text-green-600">
+                                              ${parseFloat(communication.expense).toFixed(2)}
+                                            </p>
+                                          </div>
+                                        )}
+                                        {communication.expectedOutcome && (
+                                          <div className="md:col-span-2">
+                                            <span className="font-medium text-gray-600">Expected Outcome:</span>
+                                            <p className="mt-1">{communication.expectedOutcome}</p>
+                                          </div>
+                                        )}
+                                        {communication.actualOutcome && (
+                                          <div className="md:col-span-2">
+                                            <span className="font-medium text-gray-600">Actual Outcome:</span>
+                                            <p className="mt-1">{communication.actualOutcome}</p>
+                                          </div>
+                                        )}
+                                        {communication.roiNotes && (
+                                          <div className="md:col-span-2">
+                                            <span className="font-medium text-gray-600">ROI Notes:</span>
+                                            <p className="mt-1">{communication.roiNotes}</p>
+                                          </div>
+                                        )}
+                                      </div>
+                                    </div>
+                                  )}
+                                </div>
+                              </TableCell>
+                            </TableRow>
+                          )}
+                        </>
+                      );
+                    })}
                   </TableBody>
                 </Table>
               </div>
