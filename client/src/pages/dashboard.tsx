@@ -10,7 +10,8 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Users, Briefcase, DollarSign, Trophy, Download, Plus, UserPlus, Building, MessageSquare, BarChart3, Bell, Clock, AlertCircle } from "lucide-react";
+import { Users, Briefcase, DollarSign, Trophy, Download, Plus, UserPlus, Building, MessageSquare, BarChart3, Bell, Clock, AlertCircle, TrendingUp, Target, Calendar, PiggyBank } from "lucide-react";
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, AreaChart, Area } from 'recharts';
 import { Link } from "wouter";
 import { ProjectWithClient, FollowUpReminderWithDetails, insertClientSchema, insertProjectSchema, insertCommunicationSchema } from "@shared/schema";
 import { format } from "date-fns";
@@ -27,6 +28,34 @@ interface DashboardMetrics {
   clientsByCategory: Record<string, number>;
   projectsByStatus: Record<string, number>;
   recentProjects: ProjectWithClient[];
+  roiMetrics: {
+    grossMargin: number;
+    avgCommissionRate: number;
+    totalCommissionsEarned: number;
+    avgPaybackPeriod: number;
+    totalGiftInvestment: number;
+    totalRevenueGenerated: number;
+    roiPercentage: number;
+  };
+  cumulativeData: Array<{
+    month: string;
+    totalSpend: number;
+    totalRevenue: number;
+    netProfit: number;
+  }>;
+  upcomingDeadlines: Array<{
+    id: string;
+    title: string;
+    dueDate: string;
+    type: 'reminder' | 'project' | 'proposal';
+    priority: string;
+  }>;
+  agingCommunications: Array<{
+    clientName: string;
+    lastContact: string;
+    daysSinceContact: number;
+    urgency: 'low' | 'medium' | 'high' | 'critical';
+  }>;
 }
 
 export default function Dashboard() {
@@ -137,15 +166,27 @@ export default function Dashboard() {
     }).format(value);
   };
 
+  const formatPercentage = (value: number) => {
+    return `${value.toFixed(1)}%`;
+  };
 
+  const getUrgencyColor = (urgency: string) => {
+    switch (urgency) {
+      case 'critical': return 'text-red-600 bg-red-50';
+      case 'high': return 'text-orange-600 bg-orange-50';
+      case 'medium': return 'text-yellow-600 bg-yellow-50';
+      case 'low': return 'text-green-600 bg-green-50';
+      default: return 'text-gray-600 bg-gray-50';
+    }
+  };
 
   const getPriorityColor = (priority: string) => {
     switch (priority) {
-      case 'urgent': return 'bg-red-100 text-red-800 border-red-200';
-      case 'high': return 'bg-orange-100 text-orange-800 border-orange-200';
-      case 'medium': return 'bg-yellow-100 text-yellow-800 border-yellow-200';
-      case 'low': return 'bg-green-100 text-green-800 border-green-200';
-      default: return 'bg-gray-100 text-gray-800 border-gray-200';
+      case 'urgent': 
+      case 'high': return 'text-red-600 bg-red-50 border-red-200';
+      case 'medium': return 'text-yellow-600 bg-yellow-50 border-yellow-200';
+      case 'low': return 'text-green-600 bg-green-50 border-green-200';
+      default: return 'text-gray-600 bg-gray-50 border-gray-200';
     }
   };
 
@@ -272,6 +313,257 @@ export default function Dashboard() {
                 <div className="p-3 bg-purple-50 rounded-2xl">
                   <Trophy className="h-8 w-8 text-purple-600" />
                 </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* ROI Analytics Section */}
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 xl:grid-cols-4 mb-12">
+          <Card className="modern-card hover:scale-105 transition-transform duration-200">
+            <CardContent className="p-8">
+              <div className="flex items-center justify-between">
+                <div className="flex flex-col space-y-2">
+                  <p className="text-sm font-medium text-gray-600">Gross Margin</p>
+                  <p className="text-3xl font-bold text-gray-900">
+                    {formatCurrency(metrics?.roiMetrics?.grossMargin || 0)}
+                  </p>
+                  <div className="flex items-center text-sm text-green-600">
+                    <span className="font-medium">15% margin</span>
+                    <span className="text-gray-500 ml-1">industry avg</span>
+                  </div>
+                </div>
+                <div className="p-3 bg-emerald-50 rounded-2xl">
+                  <TrendingUp className="h-8 w-8 text-emerald-600" />
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="modern-card hover:scale-105 transition-transform duration-200">
+            <CardContent className="p-8">
+              <div className="flex items-center justify-between">
+                <div className="flex flex-col space-y-2">
+                  <p className="text-sm font-medium text-gray-600">Commission Earned</p>
+                  <p className="text-3xl font-bold text-gray-900">
+                    {formatCurrency(metrics?.roiMetrics?.totalCommissionsEarned || 0)}
+                  </p>
+                  <div className="flex items-center text-sm text-green-600">
+                    <span className="font-medium">{metrics?.roiMetrics?.avgCommissionRate || 3}%</span>
+                    <span className="text-gray-500 ml-1">commission rate</span>
+                  </div>
+                </div>
+                <div className="p-3 bg-blue-50 rounded-2xl">
+                  <Target className="h-8 w-8 text-blue-600" />
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="modern-card hover:scale-105 transition-transform duration-200">
+            <CardContent className="p-8">
+              <div className="flex items-center justify-between">
+                <div className="flex flex-col space-y-2">
+                  <p className="text-sm font-medium text-gray-600">Gift Investment ROI</p>
+                  <p className="text-3xl font-bold text-gray-900">
+                    {formatPercentage(metrics?.roiMetrics?.roiPercentage || 0)}
+                  </p>
+                  <div className="flex items-center text-sm text-green-600">
+                    <span className="font-medium">Return on</span>
+                    <span className="text-gray-500 ml-1">relationship investment</span>
+                  </div>
+                </div>
+                <div className="p-3 bg-purple-50 rounded-2xl">
+                  <PiggyBank className="h-8 w-8 text-purple-600" />
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="modern-card hover:scale-105 transition-transform duration-200">
+            <CardContent className="p-8">
+              <div className="flex items-center justify-between">
+                <div className="flex flex-col space-y-2">
+                  <p className="text-sm font-medium text-gray-600">Avg Payback Period</p>
+                  <p className="text-3xl font-bold text-gray-900">
+                    {Math.round(metrics?.roiMetrics?.avgPaybackPeriod || 0)}
+                  </p>
+                  <div className="flex items-center text-sm text-green-600">
+                    <span className="font-medium">Months</span>
+                    <span className="text-gray-500 ml-1">to close deal</span>
+                  </div>
+                </div>
+                <div className="p-3 bg-orange-50 rounded-2xl">
+                  <Calendar className="h-8 w-8 text-orange-600" />
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Cumulative Spend vs Revenue Chart */}
+        <Card className="mb-12">
+          <CardHeader>
+            <CardTitle className="flex items-center text-xl">
+              <BarChart3 className="mr-2 h-6 w-6" />
+              Cumulative Spend vs Revenue Analysis
+            </CardTitle>
+            <p className="text-sm text-gray-500">
+              Track your relationship investment payback over time
+            </p>
+          </CardHeader>
+          <CardContent>
+            <div className="h-96 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart
+                  data={metrics?.cumulativeData || []}
+                  margin={{
+                    top: 5,
+                    right: 30,
+                    left: 20,
+                    bottom: 5,
+                  }}
+                >
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis 
+                    dataKey="month" 
+                    tick={{ fontSize: 12 }}
+                    angle={-45}
+                    textAnchor="end"
+                    height={80}
+                  />
+                  <YAxis 
+                    tick={{ fontSize: 12 }}
+                    tickFormatter={(value) => `$${(value / 1000).toFixed(0)}k`}
+                  />
+                  <Tooltip 
+                    formatter={(value: number, name: string) => [
+                      formatCurrency(value),
+                      name === 'totalSpend' ? 'Total Investment' :
+                      name === 'totalRevenue' ? 'Total Revenue' : 'Net Profit'
+                    ]}
+                  />
+                  <Legend />
+                  <Line
+                    type="monotone"
+                    dataKey="totalSpend"
+                    stroke="#ef4444"
+                    strokeWidth={2}
+                    name="Total Investment"
+                    dot={{ fill: '#ef4444', strokeWidth: 2, r: 4 }}
+                  />
+                  <Line
+                    type="monotone"
+                    dataKey="totalRevenue"
+                    stroke="#10b981"
+                    strokeWidth={2}
+                    name="Total Revenue"
+                    dot={{ fill: '#10b981', strokeWidth: 2, r: 4 }}
+                  />
+                  <Line
+                    type="monotone"
+                    dataKey="netProfit"
+                    stroke="#3b82f6"
+                    strokeWidth={3}
+                    name="Net Profit"
+                    dot={{ fill: '#3b82f6', strokeWidth: 2, r: 4 }}
+                  />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+          </CardContent>
+        </Card>
+
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-2 mb-12">
+          {/* Upcoming Deadlines */}
+          <Card className="modern-card">
+            <CardHeader>
+              <CardTitle className="flex items-center text-lg">
+                <Clock className="mr-2 h-5 w-5 text-orange-600" />
+                Upcoming Deadlines
+              </CardTitle>
+              <p className="text-sm text-gray-500">
+                Critical dates requiring attention
+              </p>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                {metrics?.upcomingDeadlines?.length ? (
+                  metrics.upcomingDeadlines.slice(0, 5).map((deadline) => (
+                    <div key={deadline.id} className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
+                      <div className="flex-1">
+                        <p className="font-medium text-gray-900">{deadline.title}</p>
+                        <div className="flex items-center gap-2 mt-1">
+                          <Badge 
+                            variant="outline" 
+                            className={`text-xs ${getPriorityColor(deadline.priority)} border-current`}
+                          >
+                            {deadline.priority}
+                          </Badge>
+                          <span className="text-sm text-gray-500">
+                            {format(new Date(deadline.dueDate), 'MMM d, yyyy')}
+                          </span>
+                        </div>
+                      </div>
+                      <Badge variant="outline" className="text-xs">
+                        {deadline.type}
+                      </Badge>
+                    </div>
+                  ))
+                ) : (
+                  <div className="text-center py-8 text-gray-500">
+                    <Clock className="mx-auto h-12 w-12 text-gray-300 mb-4" />
+                    <p>No upcoming deadlines</p>
+                  </div>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Aging Communications */}
+          <Card className="modern-card">
+            <CardHeader>
+              <CardTitle className="flex items-center text-lg">
+                <AlertCircle className="mr-2 h-5 w-5 text-red-600" />
+                Aging Communications
+              </CardTitle>
+              <p className="text-sm text-gray-500">
+                Clients requiring follow-up attention
+              </p>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                {metrics?.agingCommunications?.length ? (
+                  metrics.agingCommunications.slice(0, 5).map((comm, index) => (
+                    <div key={index} className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
+                      <div className="flex-1">
+                        <p className="font-medium text-gray-900">{comm.clientName}</p>
+                        <div className="flex items-center gap-2 mt-1">
+                          <Badge 
+                            variant="outline" 
+                            className={`text-xs ${getUrgencyColor(comm.urgency)} border-current`}
+                          >
+                            {comm.urgency}
+                          </Badge>
+                          <span className="text-sm text-gray-500">
+                            Last contact: {comm.lastContact}
+                          </span>
+                        </div>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-sm font-medium text-gray-900">
+                          {comm.daysSinceContact === Infinity ? 'Never' : `${comm.daysSinceContact} days`}
+                        </p>
+                        <p className="text-xs text-gray-500">ago</p>
+                      </div>
+                    </div>
+                  ))
+                ) : (
+                  <div className="text-center py-8 text-gray-500">
+                    <MessageSquare className="mx-auto h-12 w-12 text-gray-300 mb-4" />
+                    <p>All communications up to date</p>
+                  </div>
+                )}
               </div>
             </CardContent>
           </Card>

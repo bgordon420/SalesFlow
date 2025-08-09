@@ -10,6 +10,16 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes
 
+**Enhanced Dashboard with ROI Analytics (August 2025)**
+- Implemented comprehensive ROI-focused metrics dashboard including gross margin calculations (15% industry standard)
+- Added commission tracking with 3% industry standard rate and total commissions earned display
+- Created Gift Interaction ROI percentage calculations showing return on relationship investments
+- Implemented average payback period analysis tracking months from investment to deal closure
+- Added cumulative spend vs revenue chart with line visualization showing investment returns over 12 months
+- Integrated upcoming deadlines tracking for projects and reminders with priority-based color coding
+- Implemented aging communications KPIs with urgency levels (critical/high/medium/low) for follow-up management
+- Enhanced financial visibility for sales executives with data-driven relationship investment insights
+
 **Advanced Filtering and Sorting Implementation (August 2025)**
 - Added comprehensive filtering system for Communications with date range, type, and client filters
 - Implemented sortable column headers for Communications (date, type, subject, client)

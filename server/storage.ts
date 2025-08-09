@@ -814,6 +814,34 @@ export class DatabaseStorage implements IStorage {
     clientsByCategory: Record<string, number>;
     projectsByStatus: Record<string, number>;
     recentProjects: ProjectWithClient[];
+    roiMetrics: {
+      grossMargin: number;
+      avgCommissionRate: number;
+      totalCommissionsEarned: number;
+      avgPaybackPeriod: number;
+      totalGiftInvestment: number;
+      totalRevenueGenerated: number;
+      roiPercentage: number;
+    };
+    cumulativeData: Array<{
+      month: string;
+      totalSpend: number;
+      totalRevenue: number;
+      netProfit: number;
+    }>;
+    upcomingDeadlines: Array<{
+      id: string;
+      title: string;
+      dueDate: string;
+      type: 'reminder' | 'project' | 'proposal';
+      priority: string;
+    }>;
+    agingCommunications: Array<{
+      clientName: string;
+      lastContact: string;
+      daysSinceContact: number;
+      urgency: 'low' | 'medium' | 'high' | 'critical';
+    }>;
   }> {
     // Get basic counts
     const [clientCount] = await db.select({ count: sql<number>`count(*)` }).from(clients);
@@ -837,6 +865,162 @@ export class DatabaseStorage implements IStorage {
       .select({ count: sql<number>`count(*)` })
       .from(projects)
       .where(sql`status IN ('awarded', 'complete')`);
+
+    // ROI Analytics - Get completed projects and gift interactions
+    const completedProjects = await db
+      .select()
+      .from(projects)
+      .where(eq(projects.status, 'complete'));
+
+    const giftInteractions = await db
+      .select()
+      .from(communications)
+      .where(eq(communications.type, 'gift_interaction'));
+
+    // Calculate ROI metrics
+    const totalRevenueGenerated = completedProjects.reduce((sum, p) => 
+      sum + parseFloat(p.estimatedValue || "0"), 0);
+    const totalGiftInvestment = giftInteractions.reduce((sum, g) => 
+      sum + parseFloat(g.expense || "0"), 0);
+    
+    // Industry standard assumptions for commercial flooring
+    const grossMargin = totalRevenueGenerated * 0.15; // 15% gross margin
+    const avgCommissionRate = 3; // 3% commission rate
+    const totalCommissionsEarned = totalRevenueGenerated * 0.03;
+    
+    // ROI percentage calculation
+    const roiPercentage = totalGiftInvestment > 0 ? 
+      ((totalRevenueGenerated - totalGiftInvestment) / totalGiftInvestment * 100) : 0;
+    
+    // Average payback period in months
+    const avgPaybackPeriod = completedProjects.length > 0 ? 
+      completedProjects.reduce((sum, p) => {
+        if (!p.startDate || !p.endDate) return sum + 3; // default 3 months
+        const months = Math.max(1, Math.ceil(
+          (new Date(p.endDate).getTime() - new Date(p.startDate).getTime()) / 
+          (1000 * 60 * 60 * 24 * 30)
+        ));
+        return sum + months;
+      }, 0) / completedProjects.length : 0;
+
+    // Cumulative spend vs revenue data (last 12 months)
+    const cumulativeData = [];
+    const now = new Date();
+    let cumulativeSpend = 0;
+    let cumulativeRevenue = 0;
+
+    for (let i = 11; i >= 0; i--) {
+      const monthDate = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      const monthStart = new Date(monthDate.getFullYear(), monthDate.getMonth(), 1);
+      const monthEnd = new Date(monthDate.getFullYear(), monthDate.getMonth() + 1, 0, 23, 59, 59);
+      
+      // Get monthly spend (gift interactions)
+      const monthSpend = giftInteractions
+        .filter(g => {
+          const giftDate = new Date(g.createdAt);
+          return giftDate >= monthStart && giftDate <= monthEnd;
+        })
+        .reduce((sum, g) => sum + parseFloat(g.expense || "0"), 0);
+      
+      // Get monthly revenue (completed projects)
+      const monthRevenue = completedProjects
+        .filter(p => {
+          if (!p.endDate) return false;
+          const endDate = new Date(p.endDate);
+          return endDate >= monthStart && endDate <= monthEnd;
+        })
+        .reduce((sum, p) => sum + parseFloat(p.estimatedValue || "0"), 0);
+
+      cumulativeSpend += monthSpend;
+      cumulativeRevenue += monthRevenue;
+
+      cumulativeData.push({
+        month: monthDate.toLocaleDateString('en-US', { month: 'short', year: 'numeric' }),
+        totalSpend: cumulativeSpend,
+        totalRevenue: cumulativeRevenue,
+        netProfit: cumulativeRevenue - cumulativeSpend,
+      });
+    }
+
+    // Upcoming deadlines from projects and reminders
+    const upcomingDeadlines = [];
+    
+    // Project deadlines
+    const upcomingProjectDeadlines = await db
+      .select()
+      .from(projects)
+      .where(sql`end_date IS NOT NULL AND end_date > NOW()`)
+      .orderBy(projects.endDate)
+      .limit(5);
+
+    upcomingProjectDeadlines.forEach(p => {
+      if (p.endDate) {
+        const daysUntilDeadline = Math.ceil((new Date(p.endDate).getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+        upcomingDeadlines.push({
+          id: p.id,
+          title: `${p.name} completion`,
+          dueDate: p.endDate,
+          type: 'project' as const,
+          priority: daysUntilDeadline <= 7 ? 'high' : daysUntilDeadline <= 30 ? 'medium' : 'low'
+        });
+      }
+    });
+
+    // Reminder deadlines
+    const upcomingReminders = await db
+      .select()
+      .from(followUpReminders)
+      .where(sql`due_date > NOW() AND is_completed = false`)
+      .orderBy(followUpReminders.dueDate)
+      .limit(5);
+
+    upcomingReminders.forEach(r => {
+      const daysUntilDeadline = Math.ceil((new Date(r.dueDate).getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+      upcomingDeadlines.push({
+        id: r.id,
+        title: r.title,
+        dueDate: r.dueDate.toISOString(),
+        type: 'reminder' as const,
+        priority: r.priority
+      });
+    });
+
+    // Aging communications analysis
+    const allClients = await db.select().from(clients);
+    const allCommunications = await db.select().from(communications);
+
+    const agingCommunications = allClients.map(client => {
+      const clientComms = allCommunications.filter(c => c.clientId === client.id);
+      if (clientComms.length === 0) {
+        return {
+          clientName: client.name,
+          lastContact: 'Never',
+          daysSinceContact: Infinity,
+          urgency: 'critical' as const
+        };
+      }
+
+      const lastComm = clientComms.sort((a, b) => 
+        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())[0];
+      const daysSinceContact = Math.floor(
+        (now.getTime() - new Date(lastComm.createdAt).getTime()) / (1000 * 60 * 60 * 24));
+      
+      let urgency: 'low' | 'medium' | 'high' | 'critical';
+      if (daysSinceContact > 60) urgency = 'critical';
+      else if (daysSinceContact > 30) urgency = 'high';
+      else if (daysSinceContact > 14) urgency = 'medium';
+      else urgency = 'low';
+
+      return {
+        clientName: client.name,
+        lastContact: new Date(lastComm.createdAt).toLocaleDateString(),
+        daysSinceContact,
+        urgency
+      };
+    })
+    .filter(c => c.daysSinceContact > 7)
+    .sort((a, b) => b.daysSinceContact - a.daysSinceContact)
+    .slice(0, 10);
 
     // Get clients by category
     const categoryResults = await db
@@ -886,7 +1070,20 @@ export class DatabaseStorage implements IStorage {
       winRate: totalDecisionCount.count > 0 ? (awardedCount.count / totalDecisionCount.count) * 100 : 0,
       clientsByCategory,
       projectsByStatus,
-      recentProjects
+      recentProjects,
+      roiMetrics: {
+        grossMargin,
+        avgCommissionRate,
+        totalCommissionsEarned,
+        avgPaybackPeriod,
+        totalGiftInvestment,
+        totalRevenueGenerated,
+        roiPercentage,
+      },
+      cumulativeData,
+      upcomingDeadlines: upcomingDeadlines.sort((a, b) => 
+        new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime()).slice(0, 10),
+      agingCommunications,
     };
   }
 
