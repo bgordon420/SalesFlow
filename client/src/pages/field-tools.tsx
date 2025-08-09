@@ -4,7 +4,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
-import { useAuth } from "@/hooks/useAuth";
+import { permissionManager } from "@/lib/permissions";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { ProjectMediaUpload } from "@/components/mobile/ProjectMediaUpload";
 import { 
   Camera, 
@@ -20,109 +21,195 @@ import {
 } from "lucide-react";
 
 export default function FieldTools() {
-  const { user } = useAuth();
+  const user = { firstName: 'Demo', lastName: 'User', email: 'demo@floorpro.com' }; // Demo user for field tools
+  const isMobile = useIsMobile();
   const [activeTab, setActiveTab] = useState("upload");
+  const [mobileMenuExpanded, setMobileMenuExpanded] = useState(false);
 
   return (
-    <div className="container mx-auto px-4 py-6 max-w-4xl">
-      {/* Header */}
-      <div className="flex items-center gap-4 mb-6">
-        <Link href="/dashboard">
-          <Button variant="ghost" size="sm">
-            <ArrowLeft className="h-4 w-4 mr-2" />
-            Back to Dashboard
-          </Button>
-        </Link>
-        <div>
-          <h1 className="text-2xl font-bold">Field Tools</h1>
-          <p className="text-gray-600">Mobile productivity suite for field workers</p>
-        </div>
-      </div>
-
-      {/* User Info Card */}
-      {user && (
-        <Card className="mb-6">
-          <CardContent className="p-4">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center">
-                <User className="h-5 w-5 text-blue-600" />
-              </div>
-              <div>
-                <div className="font-medium">
-                  {user.firstName || ''} {user.lastName || ''}
-                </div>
-                <div className="text-sm text-gray-600">{user.email || 'No email'}</div>
-              </div>
-              <div className="ml-auto">
-                <Badge variant="outline" className="text-xs">
-                  <Clock className="h-3 w-3 mr-1" />
-                  {new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                </Badge>
-              </div>
+    <div className="min-h-screen bg-gray-50/50">
+      {/* Mobile Header */}
+      {isMobile && (
+        <div className="sticky top-0 z-10 bg-white border-b border-gray-200 px-4 py-4">
+          <div className="flex items-center justify-between">
+            <Link href="/dashboard">
+              <Button variant="ghost" size="sm">
+                <ArrowLeft className="h-4 w-4 mr-2" />
+                Back
+              </Button>
+            </Link>
+            <div className="text-center">
+              <h1 className="text-lg font-semibold">Field Tools</h1>
             </div>
-          </CardContent>
-        </Card>
+            <div className="w-16" /> {/* Spacer for balance */}
+          </div>
+        </div>
       )}
 
-      {/* Main Tools */}
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-        <TabsList className="grid w-full grid-cols-4">
-          <TabsTrigger value="upload" className="flex flex-col gap-1 h-16">
-            <Upload className="h-4 w-4" />
-            <span className="text-xs">Upload</span>
-          </TabsTrigger>
-          <TabsTrigger value="photos" className="flex flex-col gap-1 h-16">
-            <Camera className="h-4 w-4" />
-            <span className="text-xs">Photos</span>
-          </TabsTrigger>
-          <TabsTrigger value="videos" className="flex flex-col gap-1 h-16">
-            <Video className="h-4 w-4" />
-            <span className="text-xs">Videos</span>
-          </TabsTrigger>
-          <TabsTrigger value="tools" className="flex flex-col gap-1 h-16">
-            <Wrench className="h-4 w-4" />
-            <span className="text-xs">Tools</span>
-          </TabsTrigger>
-        </TabsList>
+      {/* Desktop Header */}
+      {!isMobile && (
+        <div className="container mx-auto px-4 py-6 max-w-4xl">
+          <div className="flex items-center gap-4 mb-6">
+            <Link href="/dashboard">
+              <Button variant="ghost" size="sm">
+                <ArrowLeft className="h-4 w-4 mr-2" />
+                Back to Dashboard
+              </Button>
+            </Link>
+            <div>
+              <h1 className="text-2xl font-bold">Field Tools</h1>
+              <p className="text-gray-600">Mobile productivity suite for field workers</p>
+            </div>
+          </div>
+        </div>
+      )}
 
-        {/* Upload Tab */}
-        <TabsContent value="upload">
-          <ProjectMediaUpload />
-        </TabsContent>
-
-        {/* Photos Tab */}
-        <TabsContent value="photos">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Camera className="h-5 w-5" />
-                Quick Photo Capture
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="text-center py-8">
-                <Camera className="h-12 w-12 mx-auto mb-4 text-gray-400" />
-                <h3 className="text-lg font-medium mb-2">Capture Project Photos</h3>
-                <p className="text-gray-600 mb-4">
-                  Take photos directly from your camera and attach them to projects instantly
-                </p>
-                <Button onClick={() => setActiveTab("upload")}>
-                  <Camera className="h-4 w-4 mr-2" />
-                  Start Taking Photos
-                </Button>
+      <div className={`${isMobile ? 'px-4 py-4' : 'container mx-auto px-4 max-w-4xl'}`}>
+        {/* User Info Card */}
+        {user && (
+          <Card className={`${isMobile ? 'mb-4' : 'mb-6'} ${isMobile ? 'mx-0' : ''}`}>
+            <CardContent className={`${isMobile ? 'p-3' : 'p-4'}`}>
+              <div className="flex items-center gap-3">
+                <div className={`${isMobile ? 'w-8 h-8' : 'w-10 h-10'} bg-blue-100 rounded-full flex items-center justify-center`}>
+                  <User className={`${isMobile ? 'h-4 w-4' : 'h-5 w-5'} text-blue-600`} />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className={`font-medium ${isMobile ? 'text-sm' : ''} truncate`}>
+                    {user.firstName || ''} {user.lastName || ''}
+                  </div>
+                  <div className={`${isMobile ? 'text-xs' : 'text-sm'} text-gray-600 truncate`}>
+                    {user.email || 'No email'}
+                  </div>
+                </div>
+                <div className="flex-shrink-0">
+                  <Badge variant="outline" className={`${isMobile ? 'text-xs px-2 py-1' : 'text-xs'}`}>
+                    <Clock className={`${isMobile ? 'h-3 w-3 mr-1' : 'h-3 w-3 mr-1'}`} />
+                    {isMobile 
+                      ? new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                      : new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                    }
+                  </Badge>
+                </div>
               </div>
             </CardContent>
           </Card>
-        </TabsContent>
+        )}
 
-        {/* Videos Tab */}
-        <TabsContent value="videos">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Video className="h-5 w-5" />
-                Video Recording
-              </CardTitle>
+        {/* Main Tools */}
+        <Tabs value={activeTab} onValueChange={setActiveTab} className={`${isMobile ? 'space-y-4' : 'space-y-6'}`}>
+          {isMobile ? (
+            /* Mobile: Collapsible Menu */
+            <div className="space-y-3">
+              <Button
+                variant="outline"
+                onClick={() => setMobileMenuExpanded(!mobileMenuExpanded)}
+                className="w-full justify-between h-12"
+              >
+                <div className="flex items-center gap-2">
+                  {activeTab === 'upload' && <Upload className="h-4 w-4" />}
+                  {activeTab === 'photos' && <Camera className="h-4 w-4" />}
+                  {activeTab === 'videos' && <Video className="h-4 w-4" />}
+                  {activeTab === 'tools' && <Wrench className="h-4 w-4" />}
+                  <span className="font-medium">
+                    {activeTab === 'upload' && 'Upload Files'}
+                    {activeTab === 'photos' && 'Take Photos'}
+                    {activeTab === 'videos' && 'Record Videos'}
+                    {activeTab === 'tools' && 'Field Tools'}
+                  </span>
+                </div>
+                <div className="text-xs text-gray-500">
+                  {mobileMenuExpanded ? '▲' : '▼'}
+                </div>
+              </Button>
+              
+              {mobileMenuExpanded && (
+                <div className="grid grid-cols-2 gap-2">
+                  {[
+                    { value: 'upload', icon: Upload, label: 'Upload Files' },
+                    { value: 'photos', icon: Camera, label: 'Take Photos' },
+                    { value: 'videos', icon: Video, label: 'Record Videos' },
+                    { value: 'tools', icon: Wrench, label: 'Field Tools' }
+                  ].map((tab) => (
+                    <Button
+                      key={tab.value}
+                      variant={activeTab === tab.value ? 'default' : 'outline'}
+                      onClick={() => {
+                        setActiveTab(tab.value);
+                        setMobileMenuExpanded(false);
+                      }}
+                      className="h-16 flex flex-col gap-1"
+                    >
+                      <tab.icon className="h-4 w-4" />
+                      <span className="text-xs">{tab.label}</span>
+                    </Button>
+                  ))}
+                </div>
+              )}
+            </div>
+          ) : (
+            /* Desktop: Tab List */
+            <TabsList className="grid w-full grid-cols-4">
+              <TabsTrigger value="upload" className="flex flex-col gap-1 h-16">
+                <Upload className="h-4 w-4" />
+                <span className="text-xs">Upload</span>
+              </TabsTrigger>
+              <TabsTrigger value="photos" className="flex flex-col gap-1 h-16">
+                <Camera className="h-4 w-4" />
+                <span className="text-xs">Photos</span>
+              </TabsTrigger>
+              <TabsTrigger value="videos" className="flex flex-col gap-1 h-16">
+                <Video className="h-4 w-4" />
+                <span className="text-xs">Videos</span>
+              </TabsTrigger>
+              <TabsTrigger value="tools" className="flex flex-col gap-1 h-16">
+                <Wrench className="h-4 w-4" />
+                <span className="text-xs">Tools</span>
+              </TabsTrigger>
+            </TabsList>
+          )}
+
+          {/* Upload Tab */}
+          <TabsContent value="upload">
+            <div className={`${isMobile ? 'px-0' : ''}`}>
+              <ProjectMediaUpload />
+            </div>
+          </TabsContent>
+
+          {/* Photos Tab */}
+          <TabsContent value="photos">
+            <Card className={`${isMobile ? 'mx-0' : ''}`}>
+              <CardHeader className={`${isMobile ? 'pb-3' : ''}`}>
+                <CardTitle className={`flex items-center gap-2 ${isMobile ? 'text-lg' : ''}`}>
+                  <Camera className={`${isMobile ? 'h-4 w-4' : 'h-5 w-5'}`} />
+                  Quick Photo Capture
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className={`text-center ${isMobile ? 'py-6' : 'py-8'}`}>
+                  <Camera className={`${isMobile ? 'h-10 w-10' : 'h-12 w-12'} mx-auto mb-4 text-gray-400`} />
+                  <h3 className={`${isMobile ? 'text-base' : 'text-lg'} font-medium mb-2`}>
+                    Capture Project Photos
+                  </h3>
+                  <p className={`text-gray-600 mb-4 ${isMobile ? 'text-sm px-2' : ''}`}>
+                    Take photos directly from your camera and attach them to projects instantly
+                  </p>
+                  <Button onClick={() => setActiveTab("upload")} className={`${isMobile ? 'w-full' : ''}`}>
+                    <Camera className="h-4 w-4 mr-2" />
+                    Start Taking Photos
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* Videos Tab */}
+          <TabsContent value="videos">
+            <Card className={`${isMobile ? 'mx-0' : ''}`}>
+              <CardHeader className={`${isMobile ? 'pb-3' : ''}`}>
+                <CardTitle className={`flex items-center gap-2 ${isMobile ? 'text-lg' : ''}`}>
+                  <Video className={`${isMobile ? 'h-4 w-4' : 'h-5 w-5'}`} />
+                  Video Recording
+                </CardTitle>
             </CardHeader>
             <CardContent>
               <div className="text-center py-8">
@@ -203,7 +290,8 @@ export default function FieldTools() {
             </Card>
           </div>
         </TabsContent>
-      </Tabs>
+        </Tabs>
+      </div>
     </div>
   );
 }

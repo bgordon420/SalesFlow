@@ -17,6 +17,8 @@ import { useToast } from "@/hooks/use-toast";
 import { getStatusColor, getStatusLabel, getAllStatuses } from "@/lib/statusUtils";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { MobileProjectCard } from "@/components/mobile/MobileProjectCard";
 
 type SortField = 'name' | 'client' | 'status' | 'value' | 'startDate' | 'endDate';
 type SortDirection = 'asc' | 'desc';
@@ -30,6 +32,7 @@ export default function Projects() {
   const [sortDirection, setSortDirection] = useState<SortDirection>('desc');
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingProject, setEditingProject] = useState<ProjectWithClient | null>(null);
+  const isMobile = useIsMobile();
   const { toast } = useToast();
 
   const { data: projects = [], isLoading } = useQuery<ProjectWithClient[]>({
@@ -115,10 +118,37 @@ export default function Projects() {
     }).format(parseFloat(value));
   };
 
-  const formatDate = (date: Date | null) => {
-    if (!date) return '-';
-    return new Date(date).toLocaleDateString();
+  const formatDate = (dateStr: string) => {
+    return new Date(dateStr).toLocaleDateString();
   };
+
+  const handleDeleteProject = async (project: ProjectWithClient) => {
+    deleteProjectMutation.mutate(project.id);
+  };
+
+  const handleStatusChange = (id: string, newStatus: string) => {
+    updateStatusMutation.mutate({ id, status: newStatus });
+  };
+
+  const handleSort = (field: SortField) => {
+    if (field === sortField) {
+      setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
+    } else {
+      setSortField(field);
+      setSortDirection('asc');
+    }
+  };
+
+  const getSortIcon = (field: SortField) => {
+    if (field !== sortField) {
+      return <ArrowUpDown className="ml-1 h-3 w-3" />;
+    }
+    return sortDirection === 'asc' 
+      ? <ArrowUp className="ml-1 h-3 w-3" />
+      : <ArrowDown className="ml-1 h-3 w-3" />;
+  };
+
+
 
   const handleEdit = (project: ProjectWithClient) => {
     setEditingProject(project);
@@ -136,26 +166,6 @@ export default function Projects() {
     setEditingProject(null);
     // Force refresh of projects list
     queryClient.invalidateQueries({ queryKey: ["/api/projects"] });
-  };
-
-  const handleStatusChange = (projectId: string, newStatus: string) => {
-    updateStatusMutation.mutate({ id: projectId, status: newStatus });
-  };
-
-  const handleSort = (field: SortField) => {
-    if (sortField === field) {
-      setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
-    } else {
-      setSortField(field);
-      setSortDirection('asc');
-    }
-  };
-
-  const getSortIcon = (field: SortField) => {
-    if (sortField !== field) {
-      return <ArrowUpDown className="h-4 w-4" />;
-    }
-    return sortDirection === 'asc' ? <ArrowUp className="h-4 w-4" /> : <ArrowDown className="h-4 w-4" />;
   };
 
   const clearAllFilters = () => {
@@ -355,7 +365,23 @@ export default function Projects() {
               <div className="text-center py-8 text-gray-500">
                 {projects.length === 0 ? "No projects found. Add your first project to get started." : "No projects match your filter criteria."}
               </div>
+            ) : isMobile ? (
+              /* Mobile: Card Layout */
+              <div className="space-y-3">
+                {filteredAndSortedProjects.map((project: ProjectWithClient) => (
+                  <MobileProjectCard
+                    key={project.id}
+                    project={project}
+                    onEdit={(project) => {
+                      setEditingProject(project);
+                      setDialogOpen(true);
+                    }}
+                    onDelete={handleDeleteProject}
+                  />
+                ))}
+              </div>
             ) : (
+              /* Desktop: Table Layout */
               <div className="overflow-x-auto">
                 <Table>
                   <TableHeader>

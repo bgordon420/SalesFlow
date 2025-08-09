@@ -12,6 +12,8 @@ import { Link } from "wouter";
 import ClientForm from "@/components/client-form";
 import { MobileTable, MobileRow, MobileField } from "@/components/MobileTable";
 import { MobileHeader } from "@/components/mobile/MobileHeader";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { MobileClientCard } from "@/components/mobile/MobileClientCard";
 import { Client } from "@shared/schema";
 import { apiRequest } from "@/lib/queryClient";
 import { queryClient } from "@/lib/queryClient";
@@ -25,6 +27,7 @@ export default function Clients() {
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingClient, setEditingClient] = useState<Client | null>(null);
+  const isMobile = useIsMobile();
   const { toast } = useToast();
 
   const { data: clients = [], isLoading } = useQuery<Client[]>({
@@ -280,7 +283,23 @@ export default function Clients() {
               <div className="text-center py-8 text-gray-500">
                 {clients.length === 0 ? "No clients found. Add your first client to get started." : "No clients match your search criteria."}
               </div>
+            ) : isMobile ? (
+              /* Mobile: Card Layout */
+              <div className="space-y-3">
+                {filteredClients.map((client: Client) => (
+                  <MobileClientCard
+                    key={client.id}
+                    client={client}
+                    onEdit={(client) => {
+                      setEditingClient(client);
+                      setDialogOpen(true);
+                    }}
+                    onDelete={handleDeleteClient}
+                  />
+                ))}
+              </div>
             ) : (
+              /* Desktop: Table Layout */
               <div className="overflow-x-auto">
                 <Table>
                   <TableHeader>
