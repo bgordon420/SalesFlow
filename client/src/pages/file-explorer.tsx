@@ -51,7 +51,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { DocumentUploadForm } from "@/components/DocumentUploadForm";
-import { MobileHeader } from "@/components/mobile/MobileHeader";
+
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import type { DocumentWithDetails, FolderWithDetails, Client, Project } from "@shared/schema";
@@ -424,8 +424,6 @@ export default function FileExplorer() {
 
   return (
     <div className="flex flex-col h-screen">
-      <MobileHeader title="File Explorer" />
-      
       {/* Toolbar */}
       <div className="border-b bg-white px-4 py-3">
         <div className="flex items-center justify-between mb-3">
