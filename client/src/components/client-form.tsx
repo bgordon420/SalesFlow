@@ -10,6 +10,7 @@ import { insertClientSchema, type Client } from "@shared/schema";
 import { apiRequest } from "@/lib/queryClient";
 import { queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { z } from "zod";
 
 interface ClientFormProps {
   client?: Client | null;
@@ -20,7 +21,16 @@ export default function ClientForm({ client, onSuccess }: ClientFormProps) {
   const { toast } = useToast();
   
   const form = useForm({
-    resolver: zodResolver(insertClientSchema),
+    resolver: zodResolver(insertClientSchema.extend({
+      email: z.string().optional().refine((val) => {
+        if (!val || val === "") return true;
+        return /\S+@\S+\.\S+/.test(val);
+      }, "Please enter a valid email address"),
+      phone: z.string().optional().refine((val) => {
+        if (!val || val === "") return true;
+        return /^\+?[\d\s\-\(\)\.]{10,}$/.test(val);
+      }, "Please enter a valid phone number"),
+    })),
     defaultValues: {
       name: client?.name || "",
       category: client?.category || "",
@@ -73,7 +83,11 @@ export default function ClientForm({ client, onSuccess }: ClientFormProps) {
               <FormItem>
                 <FormLabel>Company Name *</FormLabel>
                 <FormControl>
-                  <Input placeholder="Enter company name" {...field} />
+                  <Input 
+                    placeholder="Enter company name" 
+                    {...field}
+                    className={form.formState.errors.name ? "border-red-500 focus-visible:ring-red-500" : ""}
+                  />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -126,7 +140,12 @@ export default function ClientForm({ client, onSuccess }: ClientFormProps) {
               <FormItem>
                 <FormLabel>Email</FormLabel>
                 <FormControl>
-                  <Input type="email" placeholder="contact@company.com" {...field} />
+                  <Input 
+                    type="email" 
+                    placeholder="contact@company.com" 
+                    {...field}
+                    className={form.formState.errors.email ? "border-red-500 focus-visible:ring-red-500" : ""}
+                  />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -142,7 +161,12 @@ export default function ClientForm({ client, onSuccess }: ClientFormProps) {
               <FormItem>
                 <FormLabel>Phone</FormLabel>
                 <FormControl>
-                  <Input placeholder="(555) 123-4567" {...field} />
+                  <Input 
+                    type="tel"
+                    placeholder="(555) 123-4567" 
+                    {...field}
+                    className={form.formState.errors.phone ? "border-red-500 focus-visible:ring-red-500" : ""}
+                  />
                 </FormControl>
                 <FormMessage />
               </FormItem>

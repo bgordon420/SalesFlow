@@ -16,6 +16,7 @@ import { Client } from "@shared/schema";
 import { apiRequest } from "@/lib/queryClient";
 import { queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { undoManager, type UndoAction } from "@/lib/undoManager";
 
 export default function Clients() {
   const [searchQuery, setSearchQuery] = useState("");
@@ -81,9 +82,72 @@ export default function Clients() {
     setDialogOpen(true);
   };
 
-  const handleDelete = (id: string) => {
-    if (confirm("Are you sure you want to delete this client?")) {
-      deleteClientMutation.mutate(id);
+  const handleDelete = async (client: Client) => {
+    try {
+      // First get the client data for undo
+      const clientToDelete = client;
+      
+      // Perform the deletion
+      await deleteClientMutation.mutateAsync(client.id);
+      
+      // Register undo action
+      const undoAction: UndoAction = {
+        type: 'delete',
+        entityType: 'client',
+        entityId: client.id,
+        entityData: clientToDelete,
+        undoEndpoint: '/api/clients',
+        undoData: {
+          id: clientToDelete.id,
+          name: clientToDelete.name,
+          category: clientToDelete.category,
+          email: clientToDelete.email,
+          phone: clientToDelete.phone,
+          address: clientToDelete.address,
+          contactPerson: clientToDelete.contactPerson,
+          notes: clientToDelete.notes,
+        }
+      };
+      
+      const actionId = undoManager.registerUndo(undoAction);
+      
+      // Show undo toast
+      toast({
+        title: "Client deleted",
+        description: `${clientToDelete.name} has been removed`,
+        action: (
+          <Button
+            variant="outline" 
+            size="sm"
+            onClick={async () => {
+              const success = await undoManager.executeUndo(actionId);
+              if (success) {
+                queryClient.invalidateQueries({ queryKey: ["/api/clients"] });
+                queryClient.invalidateQueries({ queryKey: ["/api/dashboard/metrics"] });
+                toast({
+                  title: "Client restored",
+                  description: `${clientToDelete.name} has been restored`,
+                });
+              } else {
+                toast({
+                  title: "Undo failed",
+                  description: "Could not restore the client",
+                  variant: "destructive",
+                });
+              }
+            }}
+          >
+            Undo
+          </Button>
+        ),
+      });
+      
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to delete client",
+        variant: "destructive",
+      });
     }
   };
 
@@ -264,7 +328,7 @@ export default function Clients() {
                             <Button
                               variant="outline"
                               size="sm"
-                              onClick={() => handleDelete(client.id)}
+                              onClick={() => handleDelete(client)}
                               disabled={deleteClientMutation.isPending}
                             >
                               <Trash2 className="h-4 w-4" />

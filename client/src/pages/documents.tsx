@@ -34,6 +34,7 @@ import { DocumentPreview } from "@/components/DocumentPreview";
 import { MobileHeader } from "@/components/mobile/MobileHeader";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
+import { undoManager, type UndoAction } from "@/lib/undoManager";
 import type { DocumentWithDetails, Client, Project } from "@shared/schema";
 import { format } from "date-fns";
 
@@ -98,9 +99,71 @@ export default function Documents() {
     },
   });
 
-  const handleDeleteDocument = (id: string) => {
-    if (confirm("Are you sure you want to delete this document?")) {
-      deleteDocumentMutation.mutate(id);
+  const handleDeleteDocument = async (document: DocumentWithDetails) => {
+    try {
+      // Perform the deletion
+      await deleteDocumentMutation.mutateAsync(document.id);
+      
+      // Register undo action
+      const undoAction: UndoAction = {
+        type: 'delete',
+        entityType: 'document',
+        entityId: document.id,
+        entityData: document,
+        undoEndpoint: '/api/documents',
+        undoData: {
+          id: document.id,
+          name: document.name,
+          fileName: document.fileName,
+          fileType: document.fileType,
+          fileSize: document.fileSize,
+          filePath: document.filePath,
+          description: document.description,
+          category: document.category,
+          clientId: document.clientId,
+          projectId: document.projectId,
+          uploadedBy: document.uploadedBy,
+        }
+      };
+      
+      const actionId = undoManager.registerUndo(undoAction);
+      
+      // Show undo toast
+      toast({
+        title: "Document deleted",
+        description: `${document.name} has been removed`,
+        action: (
+          <Button
+            variant="outline" 
+            size="sm"
+            onClick={async () => {
+              const success = await undoManager.executeUndo(actionId);
+              if (success) {
+                queryClient.invalidateQueries({ queryKey: ["/api/documents"] });
+                toast({
+                  title: "Document restored",
+                  description: `${document.name} has been restored`,
+                });
+              } else {
+                toast({
+                  title: "Undo failed",
+                  description: "Could not restore the document",
+                  variant: "destructive",
+                });
+              }
+            }}
+          >
+            Undo
+          </Button>
+        ),
+      });
+      
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to delete document",
+        variant: "destructive",
+      });
     }
   };
 
@@ -332,7 +395,7 @@ export default function Documents() {
                       <Button
                         variant="ghost"
                         size="sm"
-                        onClick={() => handleDeleteDocument(document.id)}
+                        onClick={() => handleDeleteDocument(document)}
                         disabled={deleteDocumentMutation.isPending}
                       >
                         <Trash2 className="h-4 w-4" />

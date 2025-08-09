@@ -10,6 +10,14 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes
 
+**Error Handling and Form Validation Implementation (August 2025)**
+- Implemented comprehensive form validation with inline feedback for required fields and invalid inputs
+- Added input validation: costs must be ≥0, dates cannot be in future, email/phone format validation
+- Enhanced forms with visual error indicators (red borders) and real-time validation feedback
+- Created undo functionality for deletions with toast notifications and 10-second recovery window
+- Built UndoManager system for handling deletion recovery across clients, documents, and communications
+- Integrated cross-form validation (e.g., end date must be after start date) with contextual error messages
+
 **Document Preview and Versioning Implementation (August 2025)**
 - Created comprehensive DocumentPreview component with tabbed interface for preview, details, and version history
 - Implemented image and PDF preview capabilities with zoom, rotation, and iframe viewing functionality

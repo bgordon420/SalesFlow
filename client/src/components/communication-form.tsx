@@ -33,7 +33,11 @@ export default function CommunicationForm({ onSuccess, defaultClientId, communic
   const form = useForm({
     resolver: zodResolver(insertCommunicationSchema.extend({
       giftType: z.string().optional(),
-      expense: z.string().optional(),
+      expense: z.string().optional().refine((val) => {
+        if (!val || val === "") return true;
+        const num = parseFloat(val);
+        return !isNaN(num) && num >= 0;
+      }, "Expense must be 0 or greater"),
       expectedOutcome: z.string().optional(),
       actualOutcome: z.string().optional(),
       roiNotes: z.string().optional(),
@@ -249,8 +253,10 @@ export default function CommunicationForm({ onSuccess, defaultClientId, communic
                       <Input 
                         type="number" 
                         step="0.01" 
+                        min="0"
                         placeholder="0.00" 
-                        {...field} 
+                        {...field}
+                        className={form.formState.errors.expense ? "border-red-500 focus-visible:ring-red-500" : ""}
                       />
                     </FormControl>
                     <FormMessage />

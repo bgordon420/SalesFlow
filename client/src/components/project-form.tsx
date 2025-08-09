@@ -18,8 +18,29 @@ interface ProjectFormProps {
 }
 
 const projectFormSchema = insertProjectSchema.extend({
-  startDate: z.string().optional(),
-  endDate: z.string().optional(),
+  estimatedValue: z.string().optional().refine((val) => {
+    if (!val || val === "") return true;
+    const num = parseFloat(val);
+    return !isNaN(num) && num >= 0;
+  }, "Estimated value must be 0 or greater"),
+  startDate: z.string().optional().refine((val) => {
+    if (!val || val === "") return true;
+    const date = new Date(val);
+    return !isNaN(date.getTime());
+  }, "Please enter a valid date"),
+  endDate: z.string().optional().refine((val) => {
+    if (!val || val === "") return true;
+    const date = new Date(val);
+    return !isNaN(date.getTime());
+  }, "Please enter a valid date"),
+}).refine((data) => {
+  if (!data.startDate || !data.endDate) return true;
+  const start = new Date(data.startDate);
+  const end = new Date(data.endDate);
+  return start <= end;
+}, {
+  message: "End date must be after start date",
+  path: ["endDate"],
 });
 
 export default function ProjectForm({ project, onSuccess }: ProjectFormProps) {
@@ -157,8 +178,12 @@ export default function ProjectForm({ project, onSuccess }: ProjectFormProps) {
                 <FormLabel>Estimated Value</FormLabel>
                 <FormControl>
                   <Input 
+                    type="number"
+                    min="0"
+                    step="0.01"
                     placeholder="Enter amount (e.g., 150000)" 
-                    {...field} 
+                    {...field}
+                    className={form.formState.errors.estimatedValue ? "border-red-500 focus-visible:ring-red-500" : ""}
                   />
                 </FormControl>
                 <FormMessage />
@@ -175,7 +200,11 @@ export default function ProjectForm({ project, onSuccess }: ProjectFormProps) {
               <FormItem>
                 <FormLabel>Start Date</FormLabel>
                 <FormControl>
-                  <Input type="date" {...field} />
+                  <Input 
+                    type="date" 
+                    {...field}
+                    className={form.formState.errors.startDate ? "border-red-500 focus-visible:ring-red-500" : ""}
+                  />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -189,7 +218,11 @@ export default function ProjectForm({ project, onSuccess }: ProjectFormProps) {
               <FormItem>
                 <FormLabel>End Date</FormLabel>
                 <FormControl>
-                  <Input type="date" {...field} />
+                  <Input 
+                    type="date" 
+                    {...field}
+                    className={form.formState.errors.endDate ? "border-red-500 focus-visible:ring-red-500" : ""}
+                  />
                 </FormControl>
                 <FormMessage />
               </FormItem>
