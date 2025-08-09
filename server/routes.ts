@@ -21,16 +21,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Auth middleware
   await setupAuth(app);
 
-  // Auth routes
-  app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
-    try {
-      const userId = req.user.claims.sub;
-      const user = await storage.getUser(userId);
-      res.json(user);
-    } catch (error) {
-      console.error("Error fetching user:", error);
-      res.status(500).json({ message: "Failed to fetch user" });
-    }
+  // Auth routes - disabled for demo purposes
+  app.get('/api/auth/user', async (req: any, res) => {
+    // Return demo user for development/demo purposes
+    res.json({
+      id: "demo-user",
+      email: "demo@floorpro.com", 
+      firstName: "Demo",
+      lastName: "User",
+      profileImageUrl: null
+    });
   });
   // Client routes
   app.get("/api/clients", async (req, res) => {
@@ -183,7 +183,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Object storage routes for file uploads  
-  app.post("/api/objects/upload", isAuthenticated, async (req, res) => {
+  app.post("/api/objects/upload", async (req, res) => {
     try {
       const objectStorageService = new ObjectStorageService();
       const uploadURL = await objectStorageService.getObjectEntityUploadURL();
@@ -217,7 +217,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
 
 
-  app.delete("/api/documents/:id", isAuthenticated, async (req, res) => {
+  app.delete("/api/documents/:id", async (req, res) => {
     try {
       const deleted = await storage.deleteDocument(req.params.id);
       if (!deleted) {
@@ -230,13 +230,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/documents", isAuthenticated, async (req, res) => {
+  app.post("/api/documents", async (req, res) => {
     try {
-      const userId = (req.user as any)?.claims?.sub;
-      
-      if (!userId) {
-        return res.status(401).json({ message: "User not authenticated" });
-      }
+      const userId = "demo-user"; // Demo user for now
       
       // Normalize the file path for object storage and set ACL
       let normalizedPath = req.body.filePath;
@@ -403,7 +399,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Project collaboration routes
-  app.get("/api/projects/:id/conversations", isAuthenticated, async (req, res) => {
+  app.get("/api/projects/:id/conversations", async (req, res) => {
     try {
       const conversations = await storage.getProjectConversations(req.params.id);
       res.json(conversations);
@@ -412,9 +408,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/projects/:id/conversations", isAuthenticated, async (req: any, res) => {
+  app.post("/api/projects/:id/conversations", async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = "demo-user";
       const validatedData = insertProjectConversationSchema.parse({
         ...req.body,
         projectId: req.params.id,
@@ -430,7 +426,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/projects/:id/team", isAuthenticated, async (req, res) => {
+  app.get("/api/projects/:id/team", async (req, res) => {
     try {
       const teamMembers = await storage.getProjectTeamMembers(req.params.id);
       res.json(teamMembers);
@@ -439,7 +435,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/projects/:id/team", isAuthenticated, async (req: any, res) => {
+  app.post("/api/projects/:id/team", async (req: any, res) => {
     try {
       const validatedData = insertProjectTeamMemberSchema.parse({
         ...req.body,
@@ -455,7 +451,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete("/api/projects/:id/team/:userId", isAuthenticated, async (req, res) => {
+  app.delete("/api/projects/:id/team/:userId", async (req, res) => {
     try {
       const removed = await storage.removeProjectTeamMember(req.params.id, req.params.userId);
       if (!removed) {
@@ -468,7 +464,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Document routes
-  app.get("/api/documents", isAuthenticated, async (req, res) => {
+  app.get("/api/documents", async (req, res) => {
     try {
       const { clientId, projectId, search } = req.query;
       
@@ -490,10 +486,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Finalize document upload after file is uploaded to object storage - MUST be before :id route
-  app.put("/api/documents/finalize-upload", isAuthenticated, async (req: any, res) => {
+  app.put("/api/documents/finalize-upload", async (req: any, res) => {
     try {
       console.log("Finalize upload called with body:", req.body);
-      const userId = req.user.claims.sub;
+      const userId = "demo-user";
       const { documentUrl, name, description, category, clientId, projectId, folderId, fileName, fileType, fileSize } = req.body;
       
       if (!documentUrl || !name) {
@@ -528,7 +524,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/documents/:id", isAuthenticated, async (req, res) => {
+  app.get("/api/documents/:id", async (req, res) => {
     try {
       const document = await storage.getDocument(req.params.id);
       if (!document) {
@@ -540,9 +536,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/documents", isAuthenticated, async (req: any, res) => {
+  app.post("/api/documents", async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = "demo-user";
       const validatedData = insertDocumentSchema.parse({
         ...req.body,
         uploadedBy: userId,
@@ -557,7 +553,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put("/api/documents/:id", isAuthenticated, async (req, res) => {
+  app.put("/api/documents/:id", async (req, res) => {
     try {
       const validatedData = insertDocumentSchema.partial().parse(req.body);
       const document = await storage.updateDocument(req.params.id, validatedData);
@@ -573,7 +569,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete("/api/documents/:id", isAuthenticated, async (req, res) => {
+  app.delete("/api/documents/:id", async (req, res) => {
     try {
       const success = await storage.deleteDocument(req.params.id);
       if (!success) {
@@ -585,7 +581,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put("/api/documents/:id/move", isAuthenticated, async (req, res) => {
+  app.put("/api/documents/:id/move", async (req, res) => {
     try {
       const { id } = req.params;
       const { folderId } = req.body;
@@ -598,7 +594,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put("/api/documents/:id/share", isAuthenticated, async (req, res) => {
+  app.put("/api/documents/:id/share", async (req, res) => {
     try {
       const { id } = req.params;
       const { permissions } = req.body;
@@ -612,7 +608,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put("/api/documents/:id/archive", isAuthenticated, async (req, res) => {
+  app.put("/api/documents/:id/archive", async (req, res) => {
     try {
       const { id } = req.params;
       
@@ -628,7 +624,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
 
   // File explorer route - get folders and documents for current location
-  app.get("/api/explorer", isAuthenticated, async (req, res) => {
+  app.get("/api/explorer", async (req, res) => {
     try {
       const { folderId, search } = req.query;
       
@@ -653,9 +649,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Folder routes
-  app.post("/api/folders", isAuthenticated, async (req: any, res) => {
+  app.post("/api/folders", async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = "demo-user";
       const validatedData = insertFolderSchema.parse({
         ...req.body,
         createdBy: userId,
@@ -671,7 +667,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete("/api/folders/:id", isAuthenticated, async (req, res) => {
+  app.delete("/api/folders/:id", async (req, res) => {
     try {
       const success = await storage.deleteFolder(req.params.id);
       if (!success) {
@@ -684,7 +680,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put("/api/folders/:id/move", isAuthenticated, async (req, res) => {
+  app.put("/api/folders/:id/move", async (req, res) => {
     try {
       const { id } = req.params;
       const { folderId } = req.body;
@@ -697,7 +693,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put("/api/folders/:id/share", isAuthenticated, async (req, res) => {
+  app.put("/api/folders/:id/share", async (req, res) => {
     try {
       const { id } = req.params;
       const { permissions } = req.body;
@@ -711,7 +707,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put("/api/folders/:id/archive", isAuthenticated, async (req, res) => {
+  app.put("/api/folders/:id/archive", async (req, res) => {
     try {
       const { id } = req.params;
       
@@ -725,8 +721,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Serve uploaded files from object storage
-  app.get("/objects/:objectPath(*)", isAuthenticated, async (req: any, res) => {
-    const userId = req.user?.claims?.sub;
+  app.get("/objects/:objectPath(*)", async (req: any, res) => {
+    const userId = "demo-user";
     const objectStorageService = new ObjectStorageService();
     try {
       const objectFile = await objectStorageService.getObjectEntityFile(req.path);
@@ -750,7 +746,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Client relationship management routes
   
   // Client Notes
-  app.get("/api/clients/:clientId/notes", isAuthenticated, async (req, res) => {
+  app.get("/api/clients/:clientId/notes", async (req, res) => {
     try {
       const notes = await storage.getClientNotes(req.params.clientId);
       res.json(notes);
@@ -759,9 +755,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/clients/:clientId/notes", isAuthenticated, async (req: any, res) => {
+  app.post("/api/clients/:clientId/notes", async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = "demo-user";
       const validatedData = insertClientNoteSchema.parse({
         ...req.body,
         clientId: req.params.clientId,
@@ -777,7 +773,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put("/api/client-notes/:id", isAuthenticated, async (req, res) => {
+  app.put("/api/client-notes/:id", async (req, res) => {
     try {
       const validatedData = insertClientNoteSchema.partial().parse(req.body);
       const note = await storage.updateClientNote(req.params.id, validatedData);
@@ -793,7 +789,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete("/api/client-notes/:id", isAuthenticated, async (req, res) => {
+  app.delete("/api/client-notes/:id", async (req, res) => {
     try {
       const success = await storage.deleteClientNote(req.params.id);
       if (!success) {
@@ -806,9 +802,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Follow-up Reminders
-  app.get("/api/reminders", isAuthenticated, async (req: any, res) => {
+  app.get("/api/reminders", async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = "demo-user";
       const { upcoming } = req.query;
       
       let reminders;
@@ -824,9 +820,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/reminders", isAuthenticated, async (req: any, res) => {
+  app.post("/api/reminders", async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = "demo-user";
       const validatedData = insertFollowUpReminderSchema.parse({
         ...req.body,
         userId: userId,
@@ -841,7 +837,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put("/api/reminders/:id", isAuthenticated, async (req, res) => {
+  app.put("/api/reminders/:id", async (req, res) => {
     try {
       const validatedData = insertFollowUpReminderSchema.partial().parse(req.body);
       const reminder = await storage.updateFollowUpReminder(req.params.id, validatedData);
@@ -857,9 +853,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/reminders/:id/complete", isAuthenticated, async (req: any, res) => {
+  app.post("/api/reminders/:id/complete", async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = "demo-user";
       const reminder = await storage.completeFollowUpReminder(req.params.id, userId);
       if (!reminder) {
         return res.status(404).json({ message: "Reminder not found" });
@@ -870,7 +866,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete("/api/reminders/:id", isAuthenticated, async (req, res) => {
+  app.delete("/api/reminders/:id", async (req, res) => {
     try {
       const success = await storage.deleteFollowUpReminder(req.params.id);
       if (!success) {
@@ -883,7 +879,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Client Preferences
-  app.get("/api/clients/:clientId/preferences", isAuthenticated, async (req, res) => {
+  app.get("/api/clients/:clientId/preferences", async (req, res) => {
     try {
       const preferences = await storage.getClientPreferences(req.params.clientId);
       res.json(preferences || {});
@@ -892,7 +888,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/clients/:clientId/preferences", isAuthenticated, async (req, res) => {
+  app.post("/api/clients/:clientId/preferences", async (req, res) => {
     try {
       const validatedData = insertClientPreferencesSchema.parse({
         ...req.body,
@@ -909,7 +905,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Client relationship data
-  app.get("/api/clients/:clientId/relationship-data", isAuthenticated, async (req, res) => {
+  app.get("/api/clients/:clientId/relationship-data", async (req, res) => {
     try {
       const clientData = await storage.getClientWithRelationshipData(req.params.clientId);
       if (!clientData) {

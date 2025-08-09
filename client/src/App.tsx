@@ -24,28 +24,9 @@ import FieldTools from "@/pages/field-tools";
 import Sidebar from "@/components/sidebar";
 
 function Router() {
-  const { isAuthenticated, isLoading } = useAuth();
   const isMobile = useIsMobile();
 
-  if (isLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-4"></div>
-          <p className="text-gray-600">Loading...</p>
-        </div>
-      </div>
-    );
-  }
-
-  if (!isAuthenticated) {
-    return (
-      <Switch>
-        <Route path="/" component={Landing} />
-        <Route component={Landing} />
-      </Switch>
-    );
-  }
+  // Authentication disabled for demo purposes - direct access to all features
 
   return (
     <div className="flex h-screen bg-gradient-to-br from-gray-50 to-gray-100/50 relative">
