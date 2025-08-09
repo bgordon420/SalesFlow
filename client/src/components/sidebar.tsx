@@ -34,30 +34,33 @@ export default function Sidebar() {
       </div>
 
       {/* Desktop sidebar */}
-      <div className="hidden md:flex md:w-64 md:flex-col md:fixed md:inset-y-0">
-        <div className="flex-1 flex flex-col min-h-0 bg-white border-r border-gray-200">
-          <div className="flex items-center h-16 flex-shrink-0 px-4 bg-primary">
-            <HardHat className="text-white text-xl mr-3" />
-            <h1 className="text-white text-lg font-semibold">FloorPro CRM</h1>
+      <div className="hidden md:flex md:w-72 md:flex-col md:fixed md:inset-y-0">
+        <div className="flex-1 flex flex-col min-h-0 bg-white/95 backdrop-blur-xl border-r border-gray-200/50 shadow-xl">
+          <div className="flex items-center h-20 flex-shrink-0 px-6 modern-gradient">
+            <HardHat className="text-white text-2xl mr-4" />
+            <div className="flex flex-col">
+              <h1 className="text-white text-xl font-bold tracking-tight">FloorPro</h1>
+              <span className="text-white/80 text-sm font-medium">CRM Suite</span>
+            </div>
           </div>
-          <div className="flex-1 flex flex-col overflow-y-auto">
-            <nav className="flex-1 px-2 py-4 space-y-1">
+          <div className="flex-1 flex flex-col overflow-y-auto bg-gradient-to-b from-white to-gray-50/50">
+            <nav className="flex-1 px-4 py-6 space-y-2">
               {navigation.map((item) => {
                 const isActive = location === item.href;
                 return (
                   <Link key={item.name} href={item.href}>
                     <div
                       className={cn(
-                        "group flex items-center px-2 py-2 text-sm font-medium rounded-md cursor-pointer",
+                        "group flex items-center px-4 py-3 text-sm font-medium rounded-xl cursor-pointer transition-all duration-200",
                         isActive
-                          ? "bg-primary/10 text-primary border-r-2 border-primary"
-                          : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
+                          ? "bg-gradient-to-r from-primary to-primary/90 text-white shadow-md scale-[1.02]"
+                          : "text-gray-700 hover:bg-white hover:text-gray-900 hover:shadow-sm"
                       )}
                     >
                       <item.icon
                         className={cn(
-                          "mr-3 text-sm",
-                          isActive ? "text-primary" : "text-gray-400"
+                          "mr-4 h-5 w-5",
+                          isActive ? "text-white" : "text-gray-500 group-hover:text-gray-700"
                         )}
                       />
                       {item.name}

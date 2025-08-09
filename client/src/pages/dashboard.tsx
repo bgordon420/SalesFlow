@@ -169,130 +169,112 @@ export default function Dashboard() {
   }
 
   return (
-    <div className="py-6">
+    <div className="min-h-screen bg-gradient-to-br from-gray-50/50 to-white">
       <MobileHeader title="Dashboard" showBack={false} showSearch={true} showGlobalSearch={true} />
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-8">
+      <div className="max-w-7xl mx-auto px-6 sm:px-8 md:px-12 py-8">
         {/* Page Header */}
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6 mb-10">
           <div className="flex-1 min-w-0">
-            <h2 className="text-xl md:text-2xl lg:text-3xl font-bold leading-7 text-gray-900 truncate">
+            <h1 className="text-3xl md:text-4xl lg:text-5xl font-bold leading-tight bg-gradient-to-r from-gray-900 to-gray-700 bg-clip-text text-transparent">
               Dashboard
-            </h2>
-            <p className="mt-1 text-xs md:text-sm text-gray-500">
+            </h1>
+            <p className="mt-3 text-sm md:text-base text-gray-600 font-medium">
               Welcome back! Here's what's happening with your sales pipeline.
             </p>
           </div>
-          <div className="flex flex-col sm:flex-row gap-2 sm:gap-3">
+          <div className="flex flex-col sm:flex-row gap-3 sm:gap-4">
             <div className="hidden md:block">
               <DesktopSearch />
             </div>
-            <Button variant="outline" onClick={handleExportClients} className="w-full sm:w-auto text-sm">
-              <Download className="mr-2 h-3 w-3 sm:h-4 sm:w-4" />
-              Export
+            <Button variant="outline" onClick={handleExportClients} className="modern-button">
+              <Download className="mr-2 h-4 w-4" />
+              Export Data
             </Button>
             <Button 
               onClick={() => setIsClientDialogOpen(true)}
-              className="w-full sm:w-auto text-sm"
+              className="modern-button modern-gradient text-white border-0 hover:scale-105"
             >
-              <Plus className="mr-2 h-3 w-3 sm:h-4 sm:w-4" />
+              <Plus className="mr-2 h-4 w-4" />
               Add Client
             </Button>
           </div>
         </div>
 
         {/* Metrics Cards */}
-        <div className="mt-8">
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            <Card>
-              <CardContent className="p-5">
-                <div className="flex items-center">
-                  <div className="flex-shrink-0">
-                    <Users className="text-gray-400 h-8 w-8" />
-                  </div>
-                  <div className="ml-5 w-0 flex-1">
-                    <dl>
-                      <dt className="text-sm font-medium text-gray-500 truncate">Total Clients</dt>
-                      <dd className="text-lg font-medium text-gray-900">{metrics?.totalClients || 0}</dd>
-                    </dl>
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4 mb-12">
+          <Card className="modern-card hover:scale-105 transition-transform duration-200">
+            <CardContent className="p-8">
+              <div className="flex items-center justify-between">
+                <div className="flex flex-col space-y-2">
+                  <p className="text-sm font-medium text-gray-600">Total Clients</p>
+                  <p className="text-3xl font-bold text-gray-900">{metrics?.totalClients || 0}</p>
+                  <div className="flex items-center text-sm text-green-600">
+                    <span className="font-medium">Active</span>
+                    <span className="text-gray-500 ml-1">relationships</span>
                   </div>
                 </div>
-              </CardContent>
-              <div className="bg-gray-50 px-5 py-3">
-                <div className="text-sm">
-                  <span className="text-green-600 font-medium">Active</span>
-                  <span className="text-gray-500"> client relationships</span>
+                <div className="p-3 bg-blue-50 rounded-2xl">
+                  <Users className="h-8 w-8 text-blue-600" />
                 </div>
               </div>
-            </Card>
+            </CardContent>
+          </Card>
 
-            <Card>
-              <CardContent className="p-5">
-                <div className="flex items-center">
-                  <div className="flex-shrink-0">
-                    <Briefcase className="text-gray-400 h-8 w-8" />
-                  </div>
-                  <div className="ml-5 w-0 flex-1">
-                    <dl>
-                      <dt className="text-sm font-medium text-gray-500 truncate">Active Projects</dt>
-                      <dd className="text-lg font-medium text-gray-900">{metrics?.activeProjects || 0}</dd>
-                    </dl>
+          <Card className="modern-card hover:scale-105 transition-transform duration-200">
+            <CardContent className="p-8">
+              <div className="flex items-center justify-between">
+                <div className="flex flex-col space-y-2">
+                  <p className="text-sm font-medium text-gray-600">Active Projects</p>
+                  <p className="text-3xl font-bold text-gray-900">{metrics?.activeProjects || 0}</p>
+                  <div className="flex items-center text-sm text-green-600">
+                    <span className="font-medium">In progress</span>
+                    <span className="text-gray-500 ml-1">opportunities</span>
                   </div>
                 </div>
-              </CardContent>
-              <div className="bg-gray-50 px-5 py-3">
-                <div className="text-sm">
-                  <span className="text-green-600 font-medium">In progress</span>
-                  <span className="text-gray-500"> opportunities</span>
+                <div className="p-3 bg-green-50 rounded-2xl">
+                  <Briefcase className="h-8 w-8 text-green-600" />
                 </div>
               </div>
-            </Card>
+            </CardContent>
+          </Card>
 
-            <Card>
-              <CardContent className="p-5">
-                <div className="flex items-center">
-                  <div className="flex-shrink-0">
-                    <DollarSign className="text-gray-400 h-8 w-8" />
-                  </div>
-                  <div className="ml-5 w-0 flex-1">
-                    <dl>
-                      <dt className="text-sm font-medium text-gray-500 truncate">Pipeline Value</dt>
-                      <dd className="text-lg font-medium text-gray-900">
-                        {formatCurrency(metrics?.pipelineValue || 0)}
-                      </dd>
-                    </dl>
+          <Card className="modern-card hover:scale-105 transition-transform duration-200">
+            <CardContent className="p-8">
+              <div className="flex items-center justify-between">
+                <div className="flex flex-col space-y-2">
+                  <p className="text-sm font-medium text-gray-600">Pipeline Value</p>
+                  <p className="text-3xl font-bold text-gray-900">
+                    {formatCurrency(metrics?.pipelineValue || 0)}
+                  </p>
+                  <div className="flex items-center text-sm text-green-600">
+                    <span className="font-medium">Total estimated</span>
+                    <span className="text-gray-500 ml-1">value</span>
                   </div>
                 </div>
-              </CardContent>
-              <div className="bg-gray-50 px-5 py-3">
-                <div className="text-sm">
-                  <span className="text-green-600 font-medium">Total estimated</span>
-                  <span className="text-gray-500"> project value</span>
+                <div className="p-3 bg-yellow-50 rounded-2xl">
+                  <DollarSign className="h-8 w-8 text-yellow-600" />
                 </div>
               </div>
-            </Card>
+            </CardContent>
+          </Card>
 
-            <Card>
-              <CardContent className="p-5">
-                <div className="flex items-center">
-                  <div className="flex-shrink-0">
-                    <Trophy className="text-gray-400 h-8 w-8" />
-                  </div>
-                  <div className="ml-5 w-0 flex-1">
-                    <dl>
-                      <dt className="text-sm font-medium text-gray-500 truncate">Win Rate</dt>
-                      <dd className="text-lg font-medium text-gray-900">{metrics?.winRate || 0}%</dd>
-                    </dl>
+          <Card className="modern-card hover:scale-105 transition-transform duration-200">
+            <CardContent className="p-8">
+              <div className="flex items-center justify-between">
+                <div className="flex flex-col space-y-2">
+                  <p className="text-sm font-medium text-gray-600">Win Rate</p>
+                  <p className="text-3xl font-bold text-gray-900">{metrics?.winRate || 0}%</p>
+                  <div className="flex items-center text-sm text-green-600">
+                    <span className="font-medium">Success rate</span>
+                    <span className="text-gray-500 ml-1">proposals</span>
                   </div>
                 </div>
-              </CardContent>
-              <div className="bg-gray-50 px-5 py-3">
-                <div className="text-sm">
-                  <span className="text-green-600 font-medium">Success rate</span>
-                  <span className="text-gray-500"> for proposals</span>
+                <div className="p-3 bg-purple-50 rounded-2xl">
+                  <Trophy className="h-8 w-8 text-purple-600" />
                 </div>
               </div>
-            </Card>
-          </div>
+            </CardContent>
+          </Card>
         </div>
 
         <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-2">

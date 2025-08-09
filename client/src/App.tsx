@@ -48,10 +48,10 @@ function Router() {
   }
 
   return (
-    <div className="flex h-screen bg-gray-50 relative">
+    <div className="flex h-screen bg-gradient-to-br from-gray-50 to-gray-100/50 relative">
       <Sidebar />
-      <div className={`${isMobile ? 'w-full' : 'md:pl-64'} flex flex-col flex-1 min-w-0 ${isMobile ? 'pb-16' : ''}`}>
-        <main className="flex-1 relative overflow-y-auto focus:outline-none px-0">
+      <div className={`${isMobile ? 'w-full' : 'md:pl-72'} flex flex-col flex-1 min-w-0 ${isMobile ? 'pb-16' : ''}`}>
+        <main className="flex-1 relative overflow-y-auto focus:outline-none px-0">`
           <Switch>
             <Route path="/" component={Dashboard} />
             <Route path="/home" component={Home} />
