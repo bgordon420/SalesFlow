@@ -743,6 +743,111 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Global search endpoint
+  app.get("/api/search", async (req, res) => {
+    try {
+      const query = req.query.q as string;
+      if (!query || query.trim().length < 2) {
+        return res.json([]);
+      }
+
+      const searchTerm = query.trim().toLowerCase();
+      const results = [];
+
+      // Search clients
+      const clients = await storage.getClients();
+      const matchingClients = clients.filter(client =>
+        client.name.toLowerCase().includes(searchTerm) ||
+        client.email?.toLowerCase().includes(searchTerm) ||
+        client.company?.toLowerCase().includes(searchTerm)
+      ).slice(0, 5);
+
+      results.push(...matchingClients.map(client => ({
+        id: `client-${client.id}`,
+        type: 'client',
+        title: client.name,
+        subtitle: client.company,
+        description: client.email,
+        metadata: client.category,
+        path: `/clients/${client.id}`,
+      })));
+
+      // Search projects
+      const projects = await storage.getProjects();
+      const matchingProjects = projects.filter(project =>
+        project.name.toLowerCase().includes(searchTerm) ||
+        project.description?.toLowerCase().includes(searchTerm) ||
+        project.client?.name.toLowerCase().includes(searchTerm)
+      ).slice(0, 5);
+
+      results.push(...matchingProjects.map(project => ({
+        id: `project-${project.id}`,
+        type: 'project',
+        title: project.name,
+        subtitle: project.client?.name,
+        description: project.description,
+        metadata: project.status,
+        path: `/projects/${project.id}`,
+      })));
+
+      // Search communications
+      const communications = await storage.getCommunications();
+      const matchingCommunications = communications.filter(comm =>
+        comm.subject?.toLowerCase().includes(searchTerm) ||
+        comm.notes?.toLowerCase().includes(searchTerm) ||
+        comm.client?.name.toLowerCase().includes(searchTerm)
+      ).slice(0, 5);
+
+      results.push(...matchingCommunications.map(comm => ({
+        id: `comm-${comm.id}`,
+        type: 'communication',
+        title: comm.subject || 'Untitled Communication',
+        subtitle: comm.client?.name,
+        description: comm.notes?.substring(0, 100) + (comm.notes && comm.notes.length > 100 ? '...' : ''),
+        metadata: comm.type,
+        path: `/communications?highlight=${comm.id}`,
+      })));
+
+      // Search documents
+      const documents = await storage.getDocuments();
+      const matchingDocuments = documents.filter(doc =>
+        doc.name.toLowerCase().includes(searchTerm) ||
+        doc.description?.toLowerCase().includes(searchTerm) ||
+        doc.fileName?.toLowerCase().includes(searchTerm)
+      ).slice(0, 5);
+
+      results.push(...matchingDocuments.map(doc => ({
+        id: `doc-${doc.id}`,
+        type: 'document',
+        title: doc.name,
+        subtitle: doc.fileName,
+        description: doc.description,
+        metadata: doc.fileType,
+        path: `/documents?highlight=${doc.id}`,
+      })));
+
+      // Sort results by relevance (exact matches first)
+      const sortedResults = results.sort((a, b) => {
+        const aExact = a.title.toLowerCase() === searchTerm;
+        const bExact = b.title.toLowerCase() === searchTerm;
+        if (aExact && !bExact) return -1;
+        if (!aExact && bExact) return 1;
+        
+        const aStarts = a.title.toLowerCase().startsWith(searchTerm);
+        const bStarts = b.title.toLowerCase().startsWith(searchTerm);
+        if (aStarts && !bStarts) return -1;
+        if (!aStarts && bStarts) return 1;
+        
+        return 0;
+      });
+
+      res.json(sortedResults.slice(0, 15)); // Limit to 15 results
+    } catch (error) {
+      console.error("Error performing search:", error);
+      res.status(500).json({ message: "Search failed" });
+    }
+  });
+
   // Client relationship management routes
   
   // Client Notes

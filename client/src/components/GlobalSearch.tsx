@@ -1,241 +1,258 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Search, Building2, FolderOpen, X } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Client, ProjectWithClient } from "@shared/schema";
+import { Button } from "@/components/ui/button";
+import { Search, Users, Briefcase, MessageSquare, FileText, Plus, User, Phone } from "lucide-react";
 import { useLocation } from "wouter";
-import { getStatusColor, getStatusLabel } from "@/lib/statusUtils";
+import { format } from "date-fns";
 
 interface SearchResult {
   id: string;
+  type: 'client' | 'project' | 'communication' | 'document';
   title: string;
-  subtitle: string;
-  type: "client" | "project";
-  category?: string;
-  status?: string;
-  route: string;
+  subtitle?: string;
+  description?: string;
+  metadata?: string;
+  path: string;
 }
 
 interface GlobalSearchProps {
-  placeholder?: string;
-  className?: string;
+  isOpen: boolean;
+  onClose: () => void;
+  onActionSelect?: (action: string) => void;
 }
 
-export function GlobalSearch({ placeholder = "Search clients and projects...", className = "" }: GlobalSearchProps) {
-  const [isOpen, setIsOpen] = useState(false);
-  const [query, setQuery] = useState("");
-  const [selectedIndex, setSelectedIndex] = useState(-1);
+const quickActions = [
+  { id: 'new-client', label: 'New Client', icon: User, shortcut: 'N', action: 'create-client' },
+  { id: 'new-project', label: 'New Project', icon: Briefcase, shortcut: 'P', action: 'create-project' },
+  { id: 'new-communication', label: 'Log Communication', icon: MessageSquare, shortcut: 'C', action: 'create-communication' },
+  { id: 'new-call', label: 'Log Phone Call', icon: Phone, shortcut: 'T', action: 'create-call' },
+  { id: 'go-dashboard', label: 'Dashboard', icon: Plus, shortcut: 'D', action: 'navigate', path: '/' },
+  { id: 'go-clients', label: 'Clients', icon: Users, shortcut: 'L', action: 'navigate', path: '/clients' },
+  { id: 'go-projects', label: 'Projects', icon: Briefcase, shortcut: 'R', action: 'navigate', path: '/projects' },
+  { id: 'go-communications', label: 'Communications', icon: MessageSquare, shortcut: 'M', action: 'navigate', path: '/communications' },
+  { id: 'go-documents', label: 'Documents', icon: FileText, shortcut: 'F', action: 'navigate', path: '/documents' },
+];
+
+export function GlobalSearch({ isOpen, onClose, onActionSelect }: GlobalSearchProps) {
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedIndex, setSelectedIndex] = useState(0);
   const [, setLocation] = useLocation();
-  const searchRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
 
-  const { data: clients = [] } = useQuery<Client[]>({
-    queryKey: ["/api/clients"],
+  // Fetch search results
+  const { data: searchResults = [], isLoading } = useQuery({
+    queryKey: ['/api/search', searchQuery],
+    queryFn: async () => {
+      if (searchQuery.trim().length < 2) return [];
+      
+      const response = await fetch(`/api/search?q=${encodeURIComponent(searchQuery.trim())}`);
+      if (!response.ok) return [];
+      return response.json();
+    },
+    enabled: isOpen && searchQuery.trim().length >= 2,
   });
 
-  const { data: projects = [] } = useQuery<ProjectWithClient[]>({
-    queryKey: ["/api/projects"],
-  });
-
-  // Generate search results
-  const searchResults: SearchResult[] = query.length >= 2 ? [
-    ...clients
-      .filter(client => 
-        client.name.toLowerCase().includes(query.toLowerCase()) ||
-        client.contactPerson?.toLowerCase().includes(query.toLowerCase()) ||
-        client.email?.toLowerCase().includes(query.toLowerCase())
-      )
-      .map(client => ({
-        id: client.id,
-        title: client.name,
-        subtitle: client.contactPerson || client.email || "No contact info",
-        type: "client" as const,
-        category: client.category,
-        route: `/clients/${client.id}`
-      })),
-    ...projects
-      .filter(project => 
-        project.name.toLowerCase().includes(query.toLowerCase()) ||
-        project.client.name.toLowerCase().includes(query.toLowerCase()) ||
-        project.description?.toLowerCase().includes(query.toLowerCase())
-      )
-      .map(project => ({
-        id: project.id,
-        title: project.name,
-        subtitle: `Client: ${project.client.name}`,
-        type: "project" as const,
-        status: project.status,
-        route: `/projects/${project.id}`
+  // Combine quick actions and search results
+  const allResults = searchQuery.trim().length < 2 
+    ? quickActions.map(action => ({
+        ...action,
+        type: 'action' as const,
+        title: action.label,
+        subtitle: `Shortcut: ${action.shortcut}`,
       }))
-  ].slice(0, 8) : [];
+    : [
+        ...quickActions
+          .filter(action => 
+            action.label.toLowerCase().includes(searchQuery.toLowerCase()) ||
+            action.shortcut.toLowerCase() === searchQuery.toLowerCase()
+          )
+          .map(action => ({
+            ...action,
+            type: 'action' as const,
+            title: action.label,
+            subtitle: `Shortcut: ${action.shortcut}`,
+          })),
+        ...searchResults
+      ];
 
-  // Handle keyboard navigation
+  const handleKeyDown = useCallback((e: KeyboardEvent) => {
+    if (!isOpen) return;
+
+    switch (e.key) {
+      case 'ArrowDown':
+        e.preventDefault();
+        setSelectedIndex(prev => (prev + 1) % allResults.length);
+        break;
+      case 'ArrowUp':
+        e.preventDefault();
+        setSelectedIndex(prev => (prev - 1 + allResults.length) % allResults.length);
+        break;
+      case 'Enter':
+        e.preventDefault();
+        handleResultSelect(allResults[selectedIndex]);
+        break;
+      case 'Escape':
+        e.preventDefault();
+        onClose();
+        break;
+    }
+  }, [isOpen, selectedIndex, allResults, onClose]);
+
   useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (!isOpen) return;
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [handleKeyDown]);
 
-      switch (e.key) {
-        case "ArrowDown":
-          e.preventDefault();
-          setSelectedIndex(prev => 
-            prev < searchResults.length - 1 ? prev + 1 : prev
-          );
-          break;
-        case "ArrowUp":
-          e.preventDefault();
-          setSelectedIndex(prev => prev > 0 ? prev - 1 : -1);
-          break;
-        case "Enter":
-          e.preventDefault();
-          if (selectedIndex >= 0 && searchResults[selectedIndex]) {
-            handleSelectResult(searchResults[selectedIndex]);
-          }
-          break;
-        case "Escape":
-          e.preventDefault();
-          handleClose();
-          break;
-      }
-    };
-
-    document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, selectedIndex, searchResults]);
-
-  // Handle click outside
   useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (searchRef.current && !searchRef.current.contains(event.target as Node)) {
-        setIsOpen(false);
+    if (isOpen) {
+      setSearchQuery("");
+      setSelectedIndex(0);
+    }
+  }, [isOpen]);
+
+  useEffect(() => {
+    setSelectedIndex(0);
+  }, [searchQuery]);
+
+  const handleResultSelect = (result: any) => {
+    if (result.type === 'action') {
+      if (result.action === 'navigate') {
+        setLocation(result.path);
+        onClose();
+      } else {
+        onActionSelect?.(result.action);
+        onClose();
       }
-    };
-
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
-
-  const handleSelectResult = (result: SearchResult) => {
-    setLocation(result.route);
-    handleClose();
-  };
-
-  const handleClose = () => {
-    setIsOpen(false);
-    setQuery("");
-    setSelectedIndex(-1);
-    inputRef.current?.blur();
-  };
-
-  const handleFocus = () => {
-    setIsOpen(true);
-  };
-
-  const handleInputChange = (value: string) => {
-    setQuery(value);
-    setSelectedIndex(-1);
-    setIsOpen(true);
-  };
-
-  const getCategoryColor = (category: string) => {
-    switch (category) {
-      case "general_contractor":
-        return "bg-blue-100 text-blue-800";
-      case "property_manager":
-        return "bg-green-100 text-green-800";
-      case "end_user":
-        return "bg-purple-100 text-purple-800";
-      default:
-        return "bg-gray-100 text-gray-800";
+    } else {
+      // Navigate to the result
+      setLocation(result.path);
+      onClose();
     }
   };
 
-  return (
-    <div ref={searchRef} className={`relative ${className}`}>
-      <div className="relative">
-        <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
-        <Input
-          ref={inputRef}
-          type="text"
-          placeholder={placeholder}
-          value={query}
-          onChange={(e) => handleInputChange(e.target.value)}
-          onFocus={handleFocus}
-          className="pl-10 pr-10"
-        />
-        {query && (
-          <Button
-            variant="ghost"
-            size="sm"
-            className="absolute right-2 top-1/2 transform -translate-y-1/2 h-6 w-6 p-0"
-            onClick={handleClose}
-          >
-            <X className="h-3 w-3" />
-          </Button>
-        )}
-      </div>
+  const getResultIcon = (type: string) => {
+    switch (type) {
+      case 'client': return <Users className="h-4 w-4 text-blue-600" />;
+      case 'project': return <Briefcase className="h-4 w-4 text-green-600" />;
+      case 'communication': return <MessageSquare className="h-4 w-4 text-purple-600" />;
+      case 'document': return <FileText className="h-4 w-4 text-orange-600" />;
+      case 'action': return <Plus className="h-4 w-4 text-gray-600" />;
+      default: return <Search className="h-4 w-4 text-gray-600" />;
+    }
+  };
 
-      {isOpen && (
-        <Card className="absolute top-full left-0 right-0 mt-1 z-50 max-h-96 overflow-y-auto shadow-lg">
-          <CardContent className="p-0">
-            {query.length < 2 ? (
-              <div className="p-4 text-sm text-gray-500 text-center">
-                Type at least 2 characters to search
-              </div>
-            ) : searchResults.length === 0 ? (
-              <div className="p-4 text-sm text-gray-500 text-center">
-                No results found for "{query}"
-              </div>
-            ) : (
-              <div className="py-2">
-                {searchResults.map((result, index) => (
-                  <div
-                    key={`${result.type}-${result.id}`}
-                    className={`px-4 py-3 cursor-pointer transition-colors ${
-                      index === selectedIndex 
-                        ? "bg-gray-100" 
-                        : "hover:bg-gray-50"
-                    }`}
-                    onClick={() => handleSelectResult(result)}
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className="flex-shrink-0">
-                        {result.type === "client" ? (
-                          <Building2 className="h-5 w-5 text-blue-600" />
-                        ) : (
-                          <FolderOpen className="h-5 w-5 text-green-600" />
-                        )}
-                      </div>
+  const getResultBadge = (type: string) => {
+    const colors = {
+      client: 'bg-blue-100 text-blue-800',
+      project: 'bg-green-100 text-green-800',
+      communication: 'bg-purple-100 text-purple-800',
+      document: 'bg-orange-100 text-orange-800',
+      action: 'bg-gray-100 text-gray-800',
+    };
+
+    return (
+      <Badge variant="outline" className={`${colors[type as keyof typeof colors]} border-current text-xs`}>
+        {type}
+      </Badge>
+    );
+  };
+
+  return (
+    <Dialog open={isOpen} onOpenChange={onClose}>
+      <DialogContent className="max-w-2xl max-h-[80vh] p-0">
+        <DialogHeader className="p-6 pb-3">
+          <DialogTitle className="flex items-center gap-2">
+            <Search className="h-5 w-5" />
+            Search & Quick Actions
+          </DialogTitle>
+        </DialogHeader>
+        
+        <div className="px-6 pb-2">
+          <Input
+            placeholder="Search clients, projects, communications... or try quick shortcuts (N, P, C, T)"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="border-0 shadow-none text-lg focus-visible:ring-0 px-0"
+            autoFocus
+          />
+        </div>
+
+        <div className="border-t max-h-96 overflow-y-auto">
+          {allResults.length > 0 ? (
+            <div className="py-2">
+              {allResults.map((result, index) => (
+                <div
+                  key={result.id}
+                  className={`px-6 py-3 cursor-pointer border-l-4 transition-colors ${
+                    index === selectedIndex
+                      ? 'bg-blue-50 border-blue-500'
+                      : 'border-transparent hover:bg-gray-50'
+                  }`}
+                  onClick={() => handleResultSelect(result)}
+                >
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="flex items-start gap-3 flex-1 min-w-0">
+                      {getResultIcon(result.type)}
                       <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2">
-                          <p className="text-sm font-medium text-gray-900 truncate">
+                        <div className="flex items-center gap-2 mb-1">
+                          <p className="font-medium text-gray-900 truncate">
                             {result.title}
                           </p>
-                          {result.category && (
-                            <Badge variant="secondary" className={`text-xs ${getCategoryColor(result.category)}`}>
-                              {result.category.replace("_", " ")}
-                            </Badge>
-                          )}
-                          {result.status && (
-                            <Badge variant="secondary" className={`text-xs ${getStatusColor(result.status)}`}>
-                              {getStatusLabel(result.status)}
-                            </Badge>
-                          )}
+                          {getResultBadge(result.type)}
                         </div>
-                        <p className="text-xs text-gray-500 truncate">
-                          {result.subtitle}
-                        </p>
+                        {result.subtitle && (
+                          <p className="text-sm text-gray-600 truncate">
+                            {result.subtitle}
+                          </p>
+                        )}
+                        {result.description && (
+                          <p className="text-xs text-gray-500 mt-1 line-clamp-2">
+                            {result.description}
+                          </p>
+                        )}
                       </div>
                     </div>
+                    {result.metadata && (
+                      <div className="text-xs text-gray-400 flex-shrink-0">
+                        {result.metadata}
+                      </div>
+                    )}
                   </div>
-                ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      )}
-    </div>
+                </div>
+              ))}
+            </div>
+          ) : searchQuery.trim().length >= 2 ? (
+            <div className="py-8 text-center text-gray-500">
+              {isLoading ? (
+                <div className="flex items-center justify-center gap-2">
+                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-gray-900"></div>
+                  <span>Searching...</span>
+                </div>
+              ) : (
+                <div>
+                  <Search className="mx-auto h-12 w-12 text-gray-300 mb-4" />
+                  <p>No results found for "{searchQuery}"</p>
+                </div>
+              )}
+            </div>
+          ) : null}
+        </div>
+
+        <div className="border-t px-6 py-3 bg-gray-50">
+          <div className="flex items-center justify-between text-xs text-gray-500">
+            <div className="flex items-center gap-4">
+              <span><kbd className="px-2 py-1 bg-white rounded border">↑↓</kbd> Navigate</span>
+              <span><kbd className="px-2 py-1 bg-white rounded border">Enter</kbd> Select</span>
+              <span><kbd className="px-2 py-1 bg-white rounded border">Esc</kbd> Close</span>
+            </div>
+            <div>
+              <span>Tip: Use Ctrl+K to open anytime</span>
+            </div>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }

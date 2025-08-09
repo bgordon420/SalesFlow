@@ -7,6 +7,9 @@ import { useAuth } from "@/hooks/useAuth";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { QuickActionsFAB } from "@/components/mobile/QuickActionsFAB";
 import { MobileBottomNav } from "@/components/mobile/MobileBottomNav";
+import { GlobalSearch } from "@/components/GlobalSearch";
+import { useGlobalSearch } from "@/hooks/useGlobalSearch";
+import { useState } from "react";
 
 import NotFound from "@/pages/not-found";
 import Landing from "@/pages/landing";
@@ -25,14 +28,34 @@ import Sidebar from "@/components/sidebar";
 
 function Router() {
   const isMobile = useIsMobile();
+  const [showCreateClientModal, setShowCreateClientModal] = useState(false);
+  const [showCreateProjectModal, setShowCreateProjectModal] = useState(false);
+  const [showCreateCommunicationModal, setShowCreateCommunicationModal] = useState(false);
 
   // Authentication disabled for demo purposes - direct access to all features
+
+  const handleActionSelect = (action: string) => {
+    switch (action) {
+      case 'create-client':
+        setShowCreateClientModal(true);
+        break;
+      case 'create-project':
+        setShowCreateProjectModal(true);
+        break;
+      case 'create-communication':
+      case 'create-call':
+        setShowCreateCommunicationModal(true);
+        break;
+    }
+  };
+
+  const { isOpen: isSearchOpen, openSearch, closeSearch } = useGlobalSearch(handleActionSelect);
 
   return (
     <div className="flex h-screen bg-gradient-to-br from-gray-50 to-gray-100/50 relative">
       <Sidebar />
       <div className={`${isMobile ? 'w-full' : 'md:pl-72'} flex flex-col flex-1 min-w-0 ${isMobile ? 'pb-16' : ''}`}>
-        <main className="flex-1 relative overflow-y-auto focus:outline-none px-0">`
+        <main className="flex-1 relative overflow-y-auto focus:outline-none px-0">
           <Switch>
             <Route path="/" component={Dashboard} />
             <Route path="/home" component={Home} />
@@ -43,7 +66,7 @@ function Router() {
             <Route path="/projects/:id" component={ProjectDetail} />
             <Route path="/communications" component={Communications} />
             <Route path="/documents" component={Documents} />
-        <Route path="/files" component={FileExplorer} />
+            <Route path="/files" component={FileExplorer} />
             <Route path="/reports" component={Reports} />
             <Route path="/field-tools" component={FieldTools} />
             <Route path="/field-tools/:clientId" component={FieldTools} />
@@ -52,6 +75,13 @@ function Router() {
           </Switch>
         </main>
       </div>
+
+      {/* Global Search */}
+      <GlobalSearch 
+        isOpen={isSearchOpen} 
+        onClose={closeSearch} 
+        onActionSelect={handleActionSelect}
+      />
 
       {/* Mobile-specific components */}
       <QuickActionsFAB />

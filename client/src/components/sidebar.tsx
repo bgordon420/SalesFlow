@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { HardHat, BarChart3, Users, Briefcase, MessageSquare, FileText, FileBarChart, Hammer } from "lucide-react";
+import { HardHat, BarChart3, Users, Briefcase, MessageSquare, FileText, FileBarChart, Hammer, Search, Command } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -45,6 +45,23 @@ export default function Sidebar() {
           </div>
           <div className="flex-1 flex flex-col overflow-y-auto bg-gradient-to-b from-white to-gray-50/50">
             <nav className="flex-1 px-4 py-6 space-y-2">
+              {/* Global Search Indicator */}
+              <div className="px-4 py-3 mb-4 bg-gray-100/60 rounded-xl border border-gray-200/50">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center text-sm text-gray-600">
+                    <Search className="mr-2 h-4 w-4" />
+                    <span>Quick Search</span>
+                  </div>
+                  <div className="flex items-center text-xs text-gray-500 bg-white px-2 py-1 rounded-md border">
+                    <Command className="h-3 w-3 mr-1" />
+                    <span>K</span>
+                  </div>
+                </div>
+                <div className="text-xs text-gray-500 mt-1">
+                  N-Client • P-Project • C-Comm • T-Call
+                </div>
+              </div>
+
               {navigation.map((item) => {
                 const isActive = location === item.href;
                 return (
