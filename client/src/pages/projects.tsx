@@ -185,7 +185,7 @@ export default function Projects() {
     // Client name filter
     const clientMatch = !clientNameFilter || 
       project.client.name.toLowerCase().includes(clientNameFilter.toLowerCase()) ||
-      project.client.company.toLowerCase().includes(clientNameFilter.toLowerCase());
+      (project.client.contactPerson && project.client.contactPerson.toLowerCase().includes(clientNameFilter.toLowerCase()));
     
     // Value range filter
     let valueMatch = true;
@@ -376,7 +376,7 @@ export default function Projects() {
                       setEditingProject(project);
                       setDialogOpen(true);
                     }}
-                    onDelete={handleDeleteProject}
+                    onDelete={(project) => handleDelete(project.id)}
                   />
                 ))}
               </div>
@@ -474,13 +474,13 @@ export default function Projects() {
                             {project.startDate && (
                               <div className="flex items-center">
                                 <Calendar className="mr-1 h-3 w-3" />
-                                Start: {formatDate(project.startDate)}
+                                Start: {formatDate(project.startDate.toString())}
                               </div>
                             )}
                             {project.endDate && (
                               <div className="flex items-center">
                                 <Calendar className="mr-1 h-3 w-3" />
-                                End: {formatDate(project.endDate)}
+                                End: {formatDate(project.endDate.toString())}
                               </div>
                             )}
                           </div>

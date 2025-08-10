@@ -13,14 +13,14 @@ import {
   Trash2, 
   ExternalLink
 } from "lucide-react";
-import type { Project } from "@shared/schema";
+import type { ProjectWithClient } from "@shared/schema";
 import { permissionManager, Permission } from "@/lib/permissions";
 import { getStatusColor, getStatusLabel } from "@/lib/statusUtils";
 
 interface MobileProjectCardProps {
-  project: Project & { client: { name: string; company: string } };
-  onEdit?: (project: Project) => void;
-  onDelete?: (project: Project) => void;
+  project: ProjectWithClient;
+  onEdit?: (project: ProjectWithClient) => void;
+  onDelete?: (project: ProjectWithClient) => void;
 }
 
 export function MobileProjectCard({ project, onEdit, onDelete }: MobileProjectCardProps) {
@@ -96,8 +96,8 @@ export function MobileProjectCard({ project, onEdit, onDelete }: MobileProjectCa
             <Building className="h-4 w-4 text-gray-400 flex-shrink-0" />
             <span className="truncate">
               {project.client.name}
-              {project.client.company && project.client.company !== project.client.name && (
-                <span className="text-gray-500"> • {project.client.company}</span>
+              {project.client.contactPerson && (
+                <span className="text-gray-500"> • {project.client.contactPerson}</span>
               )}
             </span>
           </div>
@@ -106,9 +106,9 @@ export function MobileProjectCard({ project, onEdit, onDelete }: MobileProjectCa
             <div className="flex items-center gap-2 text-sm">
               <Calendar className="h-4 w-4 text-gray-400 flex-shrink-0" />
               <span className="text-gray-600">
-                Start: {formatDate(project.startDate)}
+                Start: {formatDate(project.startDate?.toString() || null)}
                 {project.endDate && (
-                  <span> → {formatDate(project.endDate)}</span>
+                  <span> → {formatDate(project.endDate?.toString() || null)}</span>
                 )}
               </span>
             </div>

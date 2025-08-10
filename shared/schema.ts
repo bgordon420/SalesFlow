@@ -86,7 +86,7 @@ export const folders = pgTable("folders", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   name: text("name").notNull(),
   description: text("description"),
-  parentId: varchar("parent_id").references(() => folders.id), // null for root folders
+  parentId: varchar("parent_id"), // Will be properly referenced after table definition
   clientId: varchar("client_id").references(() => clients.id),
   projectId: varchar("project_id").references(() => projects.id),
   createdBy: varchar("created_by").notNull().references(() => users.id),
@@ -104,7 +104,7 @@ export const documents = pgTable("documents", {
   fileSize: integer("file_size").notNull(), // File size in bytes
   fileName: varchar("file_name").notNull(), // Original filename
   filePath: varchar("file_path").notNull(), // Object storage path
-  folderId: varchar("folder_id").references(() => folders.id), // null for root level
+  folderId: varchar("folder_id"), // Will be properly referenced with foreign key after table definition
   clientId: varchar("client_id").references(() => clients.id),
   projectId: varchar("project_id").references(() => projects.id),
   uploadedBy: varchar("uploaded_by").notNull().references(() => users.id),

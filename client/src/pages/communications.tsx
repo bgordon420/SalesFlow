@@ -108,6 +108,12 @@ export default function Communications() {
     return sortDirection === 'asc' ? <ArrowUp className="h-4 w-4" /> : <ArrowDown className="h-4 w-4" />;
   };
 
+  const handleDelete = (id: string) => {
+    if (confirm("Are you sure you want to delete this communication?")) {
+      deleteCommunicationMutation.mutate(id);
+    }
+  };
+
   const clearAllFilters = () => {
     setClientFilter("all");
     setTypeFilter("all");
