@@ -4,7 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { useAuth } from "@/hooks/useAuth";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { MobileQuickStats } from "@/components/mobile/MobileQuickStats";
-import { MobileHeader } from "@/components/mobile/MobileHeader";
+
 import { Building2, Users, FileText, BarChart3, LogOut, TrendingUp, Clock, Calendar } from "lucide-react";
 
 export default function Home() {
@@ -14,9 +14,7 @@ export default function Home() {
   if (isMobile) {
     return (
       <div className="min-h-screen bg-gray-50 mobile-scroll">
-        <MobileHeader 
-          title="Dashboard"
-        />
+
 
         {/* Mobile Quick Stats */}
         <MobileQuickStats />

@@ -8,7 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Plus, MessageSquare, Phone, Mail, Users, FileText, Calendar, Filter, Gift, Edit, Trash2, ChevronDown, ChevronRight, ArrowUpDown, ArrowUp, ArrowDown } from "lucide-react";
 import CommunicationForm from "@/components/communication-form";
-import { MobileHeader } from "@/components/mobile/MobileHeader";
+
 import { CommunicationWithClient, Client } from "@shared/schema";
 import { apiRequest } from "@/lib/queryClient";
 import { queryClient } from "@/lib/queryClient";
@@ -228,7 +228,7 @@ export default function Communications() {
 
   return (
     <div className="py-6">
-      <MobileHeader title="Communications" showBack={true} />
+
       <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-8">
         {/* Page Header */}
         <div className="md:flex md:items-center md:justify-between">

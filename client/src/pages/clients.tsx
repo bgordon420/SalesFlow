@@ -11,7 +11,7 @@ import { Plus, Search, Users, Edit, Trash2, Phone, Mail, MapPin, Eye, MessageSqu
 import { Link } from "wouter";
 import ClientForm from "@/components/client-form";
 import { MobileTable, MobileRow, MobileField } from "@/components/MobileTable";
-import { MobileHeader } from "@/components/mobile/MobileHeader";
+
 import { useIsMobile } from "@/hooks/use-mobile";
 import { MobileClientCard } from "@/components/mobile/MobileClientCard";
 import { Client } from "@shared/schema";
@@ -193,7 +193,6 @@ export default function Clients() {
 
   return (
     <div className="py-6">
-      <MobileHeader title="Clients" showBack={true} showSearch={true} showGlobalSearch={true} />
       <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-8">
         {/* Page Header */}
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">

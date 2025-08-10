@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Plus, Briefcase, Edit, Trash2, Calendar, DollarSign, Eye, ArrowUpDown, ArrowUp, ArrowDown, Filter } from "lucide-react";
 import { Link } from "wouter";
 import ProjectForm from "@/components/project-form";
-import { MobileHeader } from "@/components/mobile/MobileHeader";
+
 import { ProjectWithClient } from "@shared/schema";
 import { apiRequest } from "@/lib/queryClient";
 import { queryClient } from "@/lib/queryClient";
@@ -242,7 +242,7 @@ export default function Projects() {
 
   return (
     <div className="py-6">
-      <MobileHeader title="Projects" showBack={true} showSearch={true} showGlobalSearch={true} />
+
       <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-8">
         {/* Page Header */}
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">

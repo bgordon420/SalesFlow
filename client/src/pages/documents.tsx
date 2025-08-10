@@ -31,7 +31,7 @@ import {
 } from "@/components/ui/select";
 import { DocumentUploadForm } from "@/components/DocumentUploadForm";
 import { DocumentPreview } from "@/components/DocumentPreview";
-import { MobileHeader } from "@/components/mobile/MobileHeader";
+
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { undoManager, type UndoAction } from "@/lib/undoManager";
@@ -227,7 +227,7 @@ export default function Documents() {
 
   return (
     <div className="space-y-4 md:space-y-6 p-4 md:p-6">
-      <MobileHeader title="Documents" showBack={true} />
+
       <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
         <h1 className="text-2xl md:text-3xl font-bold">Documents</h1>
         
@@ -521,7 +521,7 @@ export default function Documents() {
           fileName: previewDocument.fileName,
           fileType: previewDocument.fileType,
           fileSize: previewDocument.fileSize,
-          description: previewDocument.description,
+          description: previewDocument.description || undefined,
           projectId: previewDocument.projectId,
           clientId: previewDocument.clientId,
           uploadedAt: previewDocument.createdAt,

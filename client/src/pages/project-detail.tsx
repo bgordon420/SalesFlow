@@ -1,7 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { useState } from "react";
-import { MobileHeader } from "@/components/mobile/MobileHeader";
+
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -155,7 +155,7 @@ export default function ProjectDetail({ params }: ProjectDetailProps) {
 
   return (
     <div className="p-8 space-y-6">
-      <MobileHeader title={project?.name || "Project Details"} showBack={true} />
+
       <div className="flex items-center gap-4">
         <Button
           variant="outline"

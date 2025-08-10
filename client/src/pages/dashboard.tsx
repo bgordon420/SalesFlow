@@ -1,7 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { MobileHeader } from "@/components/mobile/MobileHeader";
+
 import { DesktopSearch } from "@/components/DesktopSearch";
 import { permissionManager, Permission } from "@/lib/permissions";
 import { logSystemAction, AuditAction } from "@/lib/auditLogger";
@@ -280,7 +280,6 @@ export default function Dashboard() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50/50 to-white">
-      <MobileHeader title="Dashboard" showBack={false} showSearch={true} showGlobalSearch={true} showMenu={false} />
       <div className="max-w-7xl mx-auto px-6 sm:px-8 md:px-12 py-8">
         {/* Role Switcher for Demo */}
         <div className="flex justify-end mb-6">

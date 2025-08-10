@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useParams, Link } from "wouter";
-import { MobileHeader } from "@/components/mobile/MobileHeader";
+
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -151,7 +151,7 @@ export default function ClientDetail() {
 
   return (
     <div className="py-6">
-      <MobileHeader title={client?.name || "Client Details"} showBack={true} />
+
       <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-8">
         {/* Header */}
         <div className="flex items-center mb-8">
