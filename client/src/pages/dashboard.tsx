@@ -280,7 +280,7 @@ export default function Dashboard() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50/50 to-white">
-      <MobileHeader title="Dashboard" showBack={false} showSearch={true} showGlobalSearch={true} />
+      <MobileHeader title="Dashboard" showBack={false} showSearch={true} showGlobalSearch={true} showMenu={false} />
       <div className="max-w-7xl mx-auto px-6 sm:px-8 md:px-12 py-8">
         {/* Role Switcher for Demo */}
         <div className="flex justify-end mb-6">
