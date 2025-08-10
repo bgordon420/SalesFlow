@@ -955,14 +955,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const matchingClients = clients.filter(client =>
         client.name.toLowerCase().includes(searchTerm) ||
         client.email?.toLowerCase().includes(searchTerm) ||
-        client.company?.toLowerCase().includes(searchTerm)
+        client.contactPerson?.toLowerCase().includes(searchTerm)
       ).slice(0, 5);
 
       results.push(...matchingClients.map(client => ({
         id: `client-${client.id}`,
         type: 'client',
         title: client.name,
-        subtitle: client.company,
+        subtitle: client.contactPerson,
         description: client.email,
         metadata: client.category,
         path: `/clients/${client.id}`,
@@ -990,7 +990,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const communications = await storage.getCommunications();
       const matchingCommunications = communications.filter(comm =>
         comm.subject?.toLowerCase().includes(searchTerm) ||
-        comm.notes?.toLowerCase().includes(searchTerm) ||
+        comm.content?.toLowerCase().includes(searchTerm) ||
         comm.client?.name.toLowerCase().includes(searchTerm)
       ).slice(0, 5);
 
@@ -999,7 +999,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         type: 'communication',
         title: comm.subject || 'Untitled Communication',
         subtitle: comm.client?.name,
-        description: comm.notes?.substring(0, 100) + (comm.notes && comm.notes.length > 100 ? '...' : ''),
+        description: comm.content?.substring(0, 100) + (comm.content && comm.content.length > 100 ? '...' : ''),
         metadata: comm.type,
         path: `/communications?highlight=${comm.id}`,
       })));
