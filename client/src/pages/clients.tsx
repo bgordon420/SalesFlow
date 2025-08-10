@@ -294,7 +294,7 @@ export default function Clients() {
                       setEditingClient(client);
                       setDialogOpen(true);
                     }}
-                    onDelete={handleDeleteClient}
+                    onDelete={handleDelete}
                   />
                 ))}
               </div>

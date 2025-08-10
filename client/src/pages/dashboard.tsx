@@ -18,7 +18,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Users, Briefcase, DollarSign, Trophy, Download, Plus, UserPlus, Building, MessageSquare, BarChart3, Bell, Clock, AlertCircle, TrendingUp, Target, Calendar, PiggyBank } from "lucide-react";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, AreaChart, Area } from 'recharts';
 import { Link } from "wouter";
-import { ProjectWithClient, FollowUpReminderWithDetails, insertClientSchema, insertProjectSchema, insertCommunicationSchema } from "@shared/schema";
+import { Client, ProjectWithClient, FollowUpReminderWithDetails, insertClientSchema, insertProjectSchema, insertCommunicationSchema } from "@shared/schema";
 import { format } from "date-fns";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -79,11 +79,11 @@ export default function Dashboard() {
     queryFn: () => fetch('/api/reminders?upcoming=true').then(res => res.json()),
   });
 
-  const { data: clients = [] } = useQuery({
+  const { data: clients = [] } = useQuery<Client[]>({
     queryKey: ["/api/clients"],
   });
 
-  const { data: projects = [] } = useQuery({
+  const { data: projects = [] } = useQuery<ProjectWithClient[]>({
     queryKey: ["/api/projects"],
   });
 
@@ -744,7 +744,7 @@ export default function Dashboard() {
                           {reminder.client.name}
                         </p>
                         <p className="text-xs text-gray-500">
-                          Due: {format(new Date(reminder.reminderDate), 'MMM d, yyyy')}
+                          Due: {format(new Date(reminder.dueDate), 'MMM d, yyyy')}
                         </p>
                       </div>
                       <Link href={`/clients/${reminder.client.id}`}>
